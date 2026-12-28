@@ -4,7 +4,7 @@
 
 Workboard gives you boards, lists and cards on your own machine. It works offline, needs no account, and stores your data in plain files that you own.
 
-> **Status:** early development (pre-alpha). Expect breaking changes. Feedback and contributions are welcome.
+> **Status:** planning. No code has been written yet, so everything below describes the intended app. Feedback is welcome.
 
 <!-- Replace with a real screenshot once the UI exists -->
 <!-- ![Workboard screenshot](docs/screenshot.png) -->
@@ -30,7 +30,7 @@ Workboard gives you boards, lists and cards on your own machine. It works offlin
 - [ ] Plugin API
 - [ ] Optional peer-to-peer sync between your own devices
 
-See the [roadmap](https://github.com/<your-org>/workboard/issues?q=label%3Aroadmap) for details.
+See the [roadmap](Workboard%20Roadmap.md) for the build order.
 
 ---
 

@@ -19,6 +19,7 @@ Top-level folders are numbered so they sort in a fixed order:
 ### Projects
 
 - [Workboard](10-projects/workboard/README.md): an open-source, local-first desktop workboard (planning stage)
+  - [Roadmap](10-projects/workboard/Workboard%20Roadmap.md): milestones from first build to v1.0
 
 ### Reference
 
