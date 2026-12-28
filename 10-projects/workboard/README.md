@@ -1,111 +1,71 @@
 # Workboard
 
-**An open-source, local-first desktop workboard for planning and tracking your work.**
+**An open-source desktop app for keeping track of your day: a tech work log and a personal diary in one place.**
 
-Workboard gives you boards, lists and cards on your own machine. It works offline, needs no account, and stores your data in plain files that you own.
+Open Workboard and you see today. Note what you worked on, write a few lines about your day, and tick off your tasks. Everything stays on your own machine in plain files. It works offline and needs no account.
 
 > **Status:** planning. No code has been written yet, so everything below describes the intended app. Feedback is welcome.
 
-<!-- Replace with a real screenshot once the UI exists -->
-<!-- ![Workboard screenshot](docs/screenshot.png) -->
-
 ---
+
+## What a day looks like
+
+Each day is one page with three parts:
+
+| Part | What it's for |
+| ---- | ------------- |
+| **Tasks** | What you plan to do today. Unfinished tasks can move to tomorrow. |
+| **Work log** | Timestamped entries on what you did: fixes, decisions, commands, code snippets, links. |
+| **Diary** | Free writing about your day, kept separate from work. |
 
 ## Features
 
-- **Boards, lists and cards.** Drag and drop cards between columns, and reorder lists.
-- **Local-first.** Everything is saved on your device. No cloud, no login, no telemetry.
-- **Plain-file storage.** Each board is a folder of Markdown and JSON, so you can version it with Git, sync it with any file-sync tool, or edit it by hand.
-- **Fast and keyboard-friendly.** Open the command palette with `Ctrl/Cmd + K`. Most actions have shortcuts.
-- **Card details.** Descriptions in Markdown, checklists, labels, due dates and attachments.
-- **Search and filter** across every board.
-- **Light and dark themes** that follow your system setting.
-- **Cross-platform.** Runs on Windows, macOS and Linux.
-
-### Planned
-
-- [ ] Import from CSV and other board tools
-- [ ] Calendar and timeline views
-- [ ] Recurring cards and reminders
-- [ ] Plugin API
-- [ ] Optional peer-to-peer sync between your own devices
+- **Opens on today.** Start typing straight away, with no setup for each day.
+- **Quick log.** Add a timestamped work entry with one shortcut.
+- **Made for tech work.** Markdown, code blocks with highlighting, and tags for projects.
+- **Look back.** Browse by calendar, or search every past day.
+- **Task board.** See open tasks from all days as To do, Doing and Done.
+- **Work and diary kept apart.** They are saved in separate files, so you can share or back up your work log without your diary.
+- **Private by default.** No cloud, no login, no telemetry.
 
 See the [roadmap](Workboard%20Roadmap.md) for the build order.
 
----
-
-## Installation
-
-### Download a release
-
-Pre-built installers will be published on the [Releases](https://github.com/<your-org>/workboard/releases) page:
-
-| Platform | Package |
-| -------- | ------- |
-| Windows  | `.msi` / `.exe` |
-| macOS    | `.dmg` (Apple Silicon and Intel) |
-| Linux    | `.AppImage`, `.deb`, `.rpm` |
-
-### Build from source
-
-See [Development](#development) below.
-
----
-
-## Quick start
-
-1. Launch Workboard.
-2. Choose a folder for your workspace. Your boards are saved there.
-3. Create a board, add a few lists (for example **To do**, **Doing**, **Done**) and start adding cards.
-4. Press `Ctrl/Cmd + K` at any time to search or run a command.
-
-### Keyboard shortcuts
-
-| Action | Shortcut |
-| ------ | -------- |
-| Command palette | `Ctrl/Cmd + K` |
-| New card | `N` |
-| New list | `Shift + N` |
-| Open selected card | `Enter` |
-| Move card left / right | `Ctrl/Cmd + ←` / `→` |
-| Search | `/` |
-| Toggle theme | `Ctrl/Cmd + Shift + L` |
-
----
-
 ## How your data is stored
 
-A workspace is an ordinary folder:
+Your journal is an ordinary folder, with one Markdown file per day for each part:
 
 ```
-my-workspace/
-├── workboard.json          # workspace settings
-└── boards/
-    └── product-launch/
-        ├── board.json      # lists, ordering, labels
-        └── cards/
-            ├── 0001-write-announcement.md
-            └── 0002-update-docs.md
+my-journal/
+├── work/
+│   └── 2027/
+│       └── 2027-01-15.md     # tasks and work log
+└── diary/
+    └── 2027/
+        └── 2027-01-15.md     # personal entry
 ```
 
-Each card is a Markdown file with YAML front matter:
+A work file looks like this:
 
 ```markdown
 ---
-id: 0001
-title: Write announcement
-list: doing
-labels: [marketing]
-due: 2027-01-15
+date: 2027-01-15
+tags: [website, backend]
 ---
 
-Draft the launch post and share it for review.
+## Tasks
 
-- [x] Outline
-- [ ] First draft
+- [x] Fix the login timeout
+- [ ] Review the backup script
+
+## Work log
+
+- **09:40** Login timeout came from an expired session token. Added a refresh.
+- **14:15** Decided to keep SQLite for now. Simpler to back up.
 ```
 
-Because the format is open, your data stays readable even without Workboard.
+The files are readable in any text editor, including Obsidian, even without Workboard.
+
+**Keep your journal folder out of public repositories.** Plain files are not encrypted, so anyone who can open the folder can read them.
 
 ---
 
@@ -171,7 +131,7 @@ Please:
 
 - Keep pull requests focused on one change.
 - Add or update tests for behaviour you change.
-- Use [Conventional Commits](https://www.conventionalcommits.org/) for commit messages (for example `feat: add card due dates`).
+- Use [Conventional Commits](https://www.conventionalcommits.org/) for commit messages (for example `feat: add calendar view`).
 - Open an issue to discuss large changes before you start.
 
 ### Reporting bugs

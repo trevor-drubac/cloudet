@@ -7,78 +7,75 @@ status: draft
 
 # Workboard Roadmap
 
-The order in which Workboard gets built. Each milestone ends with something that works, and there are no dates: a milestone is finished when its "Done when" line is true.
+Workboard is a tech work log and personal diary for keeping track of the day. This is the order in which it gets built. There are no dates: a milestone is finished when its "Done when" line is true.
 
 **Now:** Milestone 0. No code has been written yet.
 
 | Milestone | Result |
 | --------- | ------ |
 | 0. Foundations | An empty app window that builds on all three platforms |
-| 1. First usable version (v0.1) | Boards, lists and cards, saved as plain files |
-| 2. Everyday use (v0.2) | Card details, search, shortcuts and themes |
+| 1. Today (v0.1) | A daily page with tasks, work log and diary |
+| 2. Looking back (v0.2) | Calendar, search, tags and a task board |
 | 3. Public release (v1.0) | Installers and a stable file format |
 
 ## Milestone 0: Foundations
 
-- [ ] Confirm the working assumptions listed under "Open decisions"
+- [ ] Settle the tech stack and privacy questions under "Open decisions"
 - [ ] Create a separate `workboard` code repository with a license
-- [ ] Set up the Tauri, React and TypeScript app
-- [ ] Write down the file format for workspaces, boards and cards
+- [ ] Set up the app
+- [ ] Write down the file format for a day
 - [ ] Run linting, tests and builds automatically on Windows, macOS and Linux
 
 **Done when:** a fresh clone builds and opens a window on all three platforms.
 
-## Milestone 1: First usable version (v0.1)
+## Milestone 1: Today (v0.1)
 
-- [ ] Choose a workspace folder and reopen it on the next launch
-- [ ] Create, rename and delete boards, lists and cards
-- [ ] Drag and drop cards within and between lists
-- [ ] Reorder lists
-- [ ] Edit a card's title and description
-- [ ] Save every change automatically as Markdown and JSON
-- [ ] Protect against data loss: safe file writes, and undo for deletes
-- [ ] Test saving and loading, including damaged or hand-edited files
+- [ ] Choose a journal folder and reopen it on the next launch
+- [ ] Open on today's page, created automatically
+- [ ] Add, tick off and delete tasks
+- [ ] Add timestamped work log entries, including code blocks
+- [ ] Write a diary entry, saved in its own file
+- [ ] Go to the previous or next day
+- [ ] Save automatically, with safe file writes so nothing is lost
+- [ ] Test saving and loading, including hand-edited files
 
-**Done when:** Workboard's own tasks are tracked in Workboard, and restarting the app never loses a change.
+**Done when:** you have used it every day for two weeks without losing an entry.
 
-**Not in v0.1:** search, themes, attachments, the command palette, and sync.
+## Milestone 2: Looking back (v0.2)
 
-## Milestone 2: Everyday use (v0.2)
+- [ ] Calendar showing which days have entries
+- [ ] Search across all days
+- [ ] Tags for projects, with a page listing every entry for a tag
+- [ ] Move unfinished tasks to the next day
+- [ ] Task board: open tasks from all days as To do, Doing and Done
+- [ ] Global shortcut to log an entry while in another app
+- [ ] Light and dark themes
 
-- [ ] Checklists, labels and due dates
-- [ ] Search and filter across boards
-- [ ] Keyboard shortcuts and the command palette
-- [ ] Light and dark themes that follow the system
-- [ ] Attachments
-- [ ] Pick up changes made to files outside the app
-
-**Done when:** a full day's work can be managed without touching the mouse.
+**Done when:** you can answer "when did I last work on this, and what did I do?" in a few seconds.
 
 ## Milestone 3: Public release (v1.0)
 
-- [ ] Freeze the file format, and migrate older workspaces automatically
-- [ ] Installers for Windows, macOS and Linux, signed where the platform expects it
+- [ ] Freeze the file format, and migrate older journals automatically
+- [ ] Installers for Windows, macOS and Linux
 - [ ] Accessibility check: screen readers, keyboard focus and contrast
-- [ ] Smooth performance on a board with 1,000 cards
 - [ ] User guide, plus `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` and `SECURITY.md`
 
-**Done when:** someone new can install Workboard and create a board without help.
+**Done when:** someone new can install Workboard and write their first day without help.
 
 ## Later
 
-Ideas for after v1.0, in no particular order:
-
-- Import from CSV and other board tools
-- Calendar and timeline views
-- Recurring cards and reminders
-- Plugin API
-- Optional peer-to-peer sync between your own devices
+- Weekly summary of the work log
+- Password lock and encryption for the diary (moves to Milestone 1 if it is a must-have)
+- Images and attachments
+- Mood or energy tracking
+- Reminder to write at the end of the day
+- Pull in Git commits as work log entries
 
 ## Open decisions
 
 | Question | Working assumption | Decide by |
 | -------- | ------------------ | --------- |
-| Name | "Workboard" as a working title | v1.0 |
+| Diary privacy | Plain files, no encryption at first | Before the file format is written |
 | Tech stack | Tauri, React and TypeScript | Start of Milestone 0 |
 | License | MIT | Before the code repository is public |
-| Storage | One folder per board, one Markdown file per card | End of Milestone 0 |
+| Name | "Workboard" as a working title | v1.0 |
