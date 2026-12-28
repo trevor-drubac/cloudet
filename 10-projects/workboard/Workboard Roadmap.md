@@ -14,16 +14,16 @@ Workboard is a tech work log and personal diary for keeping track of the day. Th
 | Milestone | Result |
 | --------- | ------ |
 | 0. Foundations | An empty app window that builds on all three platforms |
-| 1. Today (v0.1) | A daily page with tasks, work log and diary |
+| 1. Today (v0.1) | A daily page with tasks, work log and diary, with optional diary encryption |
 | 2. Looking back (v0.2) | Calendar, search, tags and a task board |
 | 3. Public release (v1.0) | Installers and a stable file format |
 
 ## Milestone 0: Foundations
 
-- [ ] Settle the tech stack and privacy questions under "Open decisions"
+- [ ] Settle the tech stack and encryption method under "Open decisions"
 - [ ] Create a separate `workboard` code repository with a license
 - [ ] Set up the app
-- [ ] Write down the file format for a day
+- [ ] Write down the file format for a day, plain and encrypted
 - [ ] Run linting, tests and builds automatically on Windows, macOS and Linux
 
 **Done when:** a fresh clone builds and opens a window on all three platforms.
@@ -35,16 +35,19 @@ Workboard is a tech work log and personal diary for keeping track of the day. Th
 - [ ] Add, tick off and delete tasks
 - [ ] Add timestamped work log entries, including code blocks
 - [ ] Write a diary entry, saved in its own file
+- [ ] Optional diary encryption: turn on or off, unlock with a password, lock when idle
+- [ ] Recovery key, created when encryption is turned on
+- [ ] Never write decrypted diary text to disk, including temporary files and logs
 - [ ] Go to the previous or next day
 - [ ] Save automatically, with safe file writes so nothing is lost
-- [ ] Test saving and loading, including hand-edited files
+- [ ] Test saving and loading, including hand-edited files, wrong passwords and interrupted encryption
 
 **Done when:** you have used it every day for two weeks without losing an entry.
 
 ## Milestone 2: Looking back (v0.2)
 
 - [ ] Calendar showing which days have entries
-- [ ] Search across all days
+- [ ] Search across all days (diary entries only while unlocked)
 - [ ] Tags for projects, with a page listing every entry for a tag
 - [ ] Move unfinished tasks to the next day
 - [ ] Task board: open tasks from all days as To do, Doing and Done
@@ -65,17 +68,20 @@ Workboard is a tech work log and personal diary for keeping track of the day. Th
 ## Later
 
 - Weekly summary of the work log
-- Password lock and encryption for the diary (moves to Milestone 1 if it is a must-have)
 - Images and attachments
 - Mood or energy tracking
 - Reminder to write at the end of the day
 - Pull in Git commits as work log entries
 
+## Decided
+
+- **Diary encryption is optional** (2026-12-28). Off by default, diary only, and included from v0.1.
+
 ## Open decisions
 
 | Question | Working assumption | Decide by |
 | -------- | ------------------ | --------- |
-| Diary privacy | Plain files, no encryption at first | Before the file format is written |
+| Encryption method | The open `age` format through an existing, maintained library, never home-made cryptography | Before the file format is written |
 | Tech stack | Tauri, React and TypeScript | Start of Milestone 0 |
 | License | MIT | Before the code repository is public |
 | Name | "Workboard" as a working title | v1.0 |
