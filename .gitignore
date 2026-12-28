@@ -1,0 +1,17 @@
+# Obsidian: per-device UI state and trash
+.obsidian/workspace*.json
+.obsidian/cache
+.trash/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors
+.vscode/
+*.swp
+
+# Secrets: never commit
+.env
+*.env

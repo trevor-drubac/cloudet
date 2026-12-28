@@ -1,0 +1,34 @@
+# Cloudet
+
+My working vault: projects, reference notes and drafts, kept as plain Markdown. It opens as an [Obsidian](https://obsidian.md/) vault and reads fine on GitHub.
+
+## How it's organized
+
+Top-level folders are numbered so they sort in a fixed order:
+
+| Folder | What goes here |
+| ------ | -------------- |
+| [`00-inbox/`](00-inbox/) | New, unsorted material. Clear it regularly by moving items to their real home. |
+| [`10-projects/`](10-projects/) | Active projects, each in its own subfolder (`10-projects/<project-name>/`). |
+| [`20-reference/`](20-reference/) | Long-lived notes and guides, grouped by topic (`20-reference/<topic>/`). |
+| [`30-templates/`](30-templates/) | Templates for new notes and projects. |
+| [`90-archive/`](90-archive/) | Finished or paused work. Kept, but out of the way. |
+
+## Current contents
+
+### Projects
+
+- [Workboard](10-projects/workboard/README.md): an open-source, local-first desktop workboard (planning stage)
+
+### Reference
+
+- [Prompting Sonnet vs Fable](20-reference/ai/Prompting%20Sonnet%20vs%20Fable.md): how to write prompts for each model
+
+## Conventions
+
+- **Folder names:** lowercase-with-hyphens (`10-projects/workboard`).
+- **Note names:** readable titles (`Prompting Sonnet vs Fable.md`), since Obsidian links by note name.
+- **Front matter:** every note starts with YAML front matter (`title`, `tags`, `created`, `status`). See [`30-templates/`](30-templates/).
+- **Status values:** `draft`, `active`, `reference`, `done`, `archived`.
+- **Project entry point:** each project folder has a `README.md` that describes it.
+- **Moving notes:** done with `git mv` so their history is kept.
