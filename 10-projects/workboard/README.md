@@ -27,6 +27,7 @@ Each day is one page with three parts:
 - **Task board.** See open tasks from all days as To do, Doing and Done.
 - **Work and diary kept apart.** They are saved in separate files, so you can share or back up your work log without your diary.
 - **Private by default.** No cloud, no login, no telemetry.
+- **Optional diary encryption.** Lock your diary with a password. Off by default, and your work log stays in plain files either way.
 
 See the [roadmap](Workboard%20Roadmap.md) for the build order.
 
@@ -63,9 +64,19 @@ tags: [website, backend]
 - **14:15** Decided to keep SQLite for now. Simpler to back up.
 ```
 
-The files are readable in any text editor, including Obsidian, even without Workboard.
+The files are readable in any text editor, including Obsidian, even without Workboard (unless you encrypt the diary).
 
-**Keep your journal folder out of public repositories.** Plain files are not encrypted, so anyone who can open the folder can read them.
+**Keep your journal folder out of public repositories.** Plain files can be read by anyone who can open the folder.
+
+### Encrypting the diary
+
+Encryption is optional and covers the diary only. When you turn it on:
+
+- Existing and new diary entries are saved as encrypted files, and Workboard asks for your password to open them.
+- You get a recovery key to keep somewhere safe. **If you lose both the password and the recovery key, the entries cannot be recovered.**
+- Other apps, including Obsidian, can no longer read the diary. You can turn encryption off again to get plain Markdown back.
+- File names stay visible, so someone with access to the folder can see which days have an entry, but not what it says.
+- Copies made earlier, such as backups or synced versions, stay unencrypted until you delete them.
 
 ---
 
