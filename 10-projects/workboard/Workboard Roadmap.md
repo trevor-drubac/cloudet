@@ -9,7 +9,7 @@ status: draft
 
 Workboard is a light, local app for Windows, Linux and Android, for keeping track of the day on a visual board. This is the order in which it gets built. There are no dates: a milestone is finished when its "Done when" line is true.
 
-**Now:** Milestone 0. A clickable browser prototype exists; the app itself hasn't been started.
+**Now:** Milestone 0. The clickable prototype and a bare Windows test app exist, and the memory test on Windows passed (see [[Development Environment]]). Linux and Android are next.
 
 | Milestone | Result |
 | --------- | ------ |
@@ -35,7 +35,7 @@ Goals to measure on every release, not results. They are for Windows and Linux; 
 ## Milestone 0: Prototype
 
 - [ ] Clickable prototype of today's board, to agree on how it should feel
-- [ ] Bare app window, measured against the resource targets
+- [x] Bare app window on Windows, measured against the resource targets
 - [ ] The same bare app on Linux and on a real Android device
 - [ ] Try the board with touch: drag, pinch to zoom, and typing on a small screen
 - [ ] If the memory target is out of reach or Android doesn't work well, build the same small board with all-Rust screens (Slint first) and compare memory, typing and touch before choosing

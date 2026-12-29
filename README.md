@@ -18,9 +18,11 @@ Top-level folders are numbered so they sort in a fixed order:
 
 ### Projects
 
-- [Workboard](10-projects/workboard/README.md): a light, local app for Windows, Linux and Android, for tracking your day on a visual board (planning stage)
+- [Workboard](10-projects/workboard/README.md): a light, local app for Windows, Linux and Android, for tracking your day on a visual board (prototype stage)
   - [Roadmap](10-projects/workboard/Workboard%20Roadmap.md): milestones from first build to v1.0
   - [Prototype](10-projects/workboard/prototype/index.html): clickable board to try in a browser (download and open the file)
+  - [Development environment](10-projects/workboard/Development%20Environment.md): installed tools, configuration, build commands and measurements
+  - [Test app](10-projects/workboard/app/): bare Tauri app used to measure memory and start time
 
 ### Reference
 

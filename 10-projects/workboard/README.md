@@ -4,7 +4,7 @@
 
 Open Workboard and you see today's board. Drop notes, to-do lists, images and links anywhere on it, log what you worked on, and write a few lines about your day. Everything stays on your own devices, and you can go back to any earlier version.
 
-> **Status:** planning. There is a [clickable prototype](prototype/index.html), but the app itself hasn't been started, so everything below describes the intended app. Feedback is welcome.
+> **Status:** planning. There is a [clickable prototype](prototype/index.html) and a bare [test app](app/) used for measurements, but no usable app yet, so everything below describes the intended app. Feedback is welcome.
 
 ---
 
@@ -92,7 +92,7 @@ Encryption is optional and covers the diary only. When you turn it on:
 
 ### Tech stack
 
-This is the choice for now. If the first test app uses too much memory or works poorly on Android, the fallback is to write the screens in Rust too (see the [roadmap](Workboard%20Roadmap.md)).
+This is the choice for now. The Windows [test app](Development%20Environment.md) is within the memory target. If later versions use too much memory or the app works poorly on Android, the fallback is to write the screens in Rust too (see the [roadmap](Workboard%20Roadmap.md)).
 
 - **Shell:** [Tauri](https://tauri.app/) 2 (Rust), for Windows, Linux and Android
 - **UI:** plain HTML, CSS and JavaScript, with no Node.js or build step
@@ -107,7 +107,7 @@ Only needed to build Workboard, not to use it. See the [Tauri prerequisites guid
 - **Linux:** WebKitGTK and build essentials
 - **Android:** Android Studio with the Android SDK and NDK
 
-Build instructions follow once there is an app to build.
+See [Development Environment](Development%20Environment.md) for exact versions, setup and build commands.
 
 ### Project layout
 

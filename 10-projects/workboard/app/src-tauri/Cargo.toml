@@ -1,0 +1,25 @@
+[package]
+name = "workboard"
+version = "0.0.1"
+description = "Workboard test app"
+license = "MIT"
+edition = "2021"
+publish = false
+
+[lib]
+name = "workboard_lib"
+# staticlib and cdylib are for the later Android build
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = "2"
+
+[dependencies]
+tauri = "2"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

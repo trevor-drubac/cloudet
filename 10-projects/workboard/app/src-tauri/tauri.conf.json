@@ -1,0 +1,12 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Workboard",
+  "version": "0.0.1",
+  "identifier": "org.workboard.test",
+  "build": { "frontendDist": "../ui" },
+  "app": {
+    "windows": [{ "title": "Workboard", "width": 1200, "height": 800 }],
+    "security": { "csp": null }
+  },
+  "bundle": { "active": false, "icon": ["icons/icon.ico", "icons/icon.png"] }
+}
