@@ -20,6 +20,7 @@ Top-level folders are numbered so they sort in a fixed order:
 
 - [Workboard](10-projects/workboard/README.md): a light, local desktop app for tracking your day on a visual board (planning stage)
   - [Roadmap](10-projects/workboard/Workboard%20Roadmap.md): milestones from first build to v1.0
+  - [Prototype](10-projects/workboard/prototype/index.html): clickable board to try in a browser (download and open the file)
 
 ### Reference
 

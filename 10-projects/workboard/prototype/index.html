@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Blocks every network request: the prototype is fully local. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:">
+<title>Workboard prototype</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --canvas: #e9edf0; --dot: #c6ced4; --panel: #f8fafb; --card: #ffffff;
+  --text: #1b2429; --muted: #5b6970; --line: #d3dadf; --hover: #e6ebee;
+  --focus: #1f6feb; --work: #1c6e8c; --task: #3c7a3f; --diary: #8a4b78; --plain: #66747c;
+  --shadow: 0 1px 2px rgb(20 35 45 / .12), 0 3px 10px rgb(20 35 45 / .07);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #161b1e; --dot: #2c353a; --panel: #1d2327; --card: #252c31;
+    --text: #e6ebee; --muted: #9dabb2; --line: #39444a; --hover: #2f383d;
+    --focus: #6aa8ff; --work: #63b7d4; --task: #82c285; --diary: #d294bf; --plain: #a0afb7;
+    --shadow: 0 1px 3px rgb(0 0 0 / .4);
+  }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: grid; grid-template-columns: 216px 1fr; font: 14px/1.5 "Segoe UI", system-ui, sans-serif; color: var(--text); background: var(--canvas); overflow: hidden; }
+button, input, textarea { font: inherit; color: inherit; }
+button { border: 0; background: none; border-radius: 6px; padding: 5px 9px; cursor: pointer; }
+button:hover:not(:disabled) { background: var(--hover); }
+button:disabled { opacity: .4; cursor: default; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+
+#side { background: var(--panel); border-right: 1px solid var(--line); padding: 14px 10px; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; }
+#side h2 { font-size: 12px; font-weight: 600; color: var(--muted); margin: 16px 9px 4px; }
+#side button { text-align: left; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 0; }
+#side button[aria-current] { background: var(--hover); font-weight: 600; }
+#side .foot { margin-top: auto; padding: 16px 9px 0; font-size: 12px; color: var(--muted); }
+#side .foot button { padding: 4px 0; font-size: 12px; text-decoration: underline; }
+
+#main { display: grid; grid-template-rows: auto 1fr; min-width: 0; min-height: 0; }
+#bar { display: flex; align-items: center; gap: 4px; padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--line); min-width: 0; }
+#title { flex: 1; min-width: 60px; font-size: 17px; font-weight: 600; border: 0; background: none; padding: 3px 6px; border-radius: 6px; text-overflow: ellipsis; }
+#status { color: var(--muted); font-size: 12px; margin: 0 8px; white-space: nowrap; }
+#status.bad { color: #c23b22; font-weight: 600; }
+
+#view { position: relative; overflow: hidden; min-height: 0; touch-action: none; cursor: grab; background-image: radial-gradient(var(--dot) 1px, transparent 1px); }
+#view.panning { cursor: grabbing; }
+#board { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+
+.card { --c: var(--plain); position: absolute; background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); cursor: default; }
+.card.log { --c: var(--work); } .card.tasks { --c: var(--task); } .card.diary { --c: var(--diary); }
+.card.sel { border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus), var(--shadow); }
+.card > header { display: flex; align-items: center; gap: 6px; padding: 6px 6px 2px 12px; cursor: move; touch-action: none; }
+.card > header .name { flex: 1; min-width: 0; font-weight: 600; color: var(--c); border: 0; background: none; padding: 0; }
+.card > header small { color: var(--muted); }
+.card .x { padding: 0 7px; color: var(--muted); opacity: 0; }
+.card:hover .x, .card.sel .x, .x:focus-visible { opacity: 1; }
+.card .body { padding: 2px 12px 12px; }
+.card textarea { display: block; width: 100%; border: 0; background: none; resize: none; padding: 0; overflow: hidden; outline: none; }
+.card .rows { list-style: none; margin: 0; padding: 0; }
+.card .rows li { display: flex; gap: 8px; align-items: flex-start; padding: 3px 0; }
+.rows time { color: var(--muted); font-variant-numeric: tabular-nums; }
+.rows input[type=checkbox] { margin: 4px 0 0; width: 15px; height: 15px; accent-color: var(--task); }
+.rows .done { color: var(--muted); text-decoration: line-through; }
+.rows .x { opacity: 0; line-height: 21px; } .rows li:hover .x, .rows .x:focus-visible { opacity: 1; }
+.quick { width: 100%; margin-top: 6px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--canvas); }
+.card img { display: block; width: 100%; border-radius: 4px; -webkit-user-drag: none; }
+.card a { color: var(--focus); overflow-wrap: anywhere; }
+.open { width: 100%; background: var(--hover); padding: 8px; }
+.grip { position: absolute; right: 0; bottom: 0; width: 18px; height: 18px; cursor: ew-resize; touch-action: none; }
+.grip::after { content: ""; position: absolute; right: 4px; bottom: 4px; width: 7px; height: 7px; border: solid var(--muted); border-width: 0 2px 2px 0; opacity: 0; }
+.card:hover .grip::after, .card.sel .grip::after { opacity: .7; }
+.preview .card { pointer-events: none; }
+
+#add, #hist, #banner { position: absolute; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); cursor: default; }
+#add { bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; padding: 4px; white-space: nowrap; }
+#hist { right: 12px; top: 12px; bottom: 12px; width: 270px; display: flex; flex-direction: column; padding: 10px; }
+#hist h2 { font-size: 15px; margin: 0 4px 2px; } #hist p { margin: 0 4px 8px; color: var(--muted); font-size: 13px; }
+#hist ol { list-style: none; margin: 0; padding: 0; overflow-y: auto; }
+#hist li button { width: 100%; text-align: left; display: flex; gap: 10px; }
+#hist li button[aria-pressed=true] { background: var(--hover); font-weight: 600; }
+#hist time { color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 400; }
+#banner { top: 12px; left: 12px; padding: 7px 8px 7px 14px; display: flex; gap: 8px; align-items: center; }
+.primary { background: var(--focus); color: #fff; } .primary:hover:not(:disabled) { background: var(--focus); filter: brightness(1.1); }
+@media (prefers-color-scheme: dark) { .primary { color: #0d1a2b; } }
+[hidden] { display: none !important; }
+@media (max-width: 760px) { body { grid-template-columns: 1fr; } #side { display: none; } #status, .zoom { display: none; } }
+</style>
+</head>
+<body>
+<nav id="side" aria-label="Boards"></nav>
+<div id="main">
+  <div id="bar">
+    <button id="prev" title="Previous day" aria-label="Previous day">‹</button>
+    <button id="today">Today</button>
+    <button id="next" title="Next day" aria-label="Next day">›</button>
+    <input id="title" aria-label="Board title">
+    <span id="status" role="status"></span>
+    <button id="undo" title="Undo (Ctrl+Z)">Undo</button>
+    <button id="redo" title="Redo (Ctrl+Y)">Redo</button>
+    <button id="history" aria-expanded="false">History</button>
+    <button class="zoom" id="zout" title="Zoom out" aria-label="Zoom out">−</button>
+    <button class="zoom" id="zfit" title="Reset the view">100%</button>
+    <button class="zoom" id="zin" title="Zoom in" aria-label="Zoom in">+</button>
+  </div>
+  <div id="view">
+    <div id="board"></div>
+    <div id="add" role="toolbar" aria-label="Add a card">
+      <button data-add="note" title="Shortcut: N, or double-click the board">Note</button>
+      <button data-add="tasks">To-do list</button>
+      <button data-add="image">Image</button>
+      <button data-add="link">Link</button>
+      <button data-add="board">Board</button>
+    </div>
+    <div id="banner" hidden><span></span><button id="restore" class="primary">Restore this version</button><button id="closePrev">Back to now</button></div>
+    <aside id="hist" aria-label="Version history" hidden>
+      <h2>History</h2><p>Select a version to preview it.</p><ol></ol>
+    </aside>
+  </div>
+</div>
+<input type="file" id="file" accept="image/*" hidden>
+
+<script>
+"use strict";
+const KEY = "workboard-prototype-1";
+const $ = s => document.querySelector(s);
+const uid = () => Math.random().toString(36).slice(2, 10);
+const pad = n => String(n).padStart(2, "0");
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const clock = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const fromIso = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const dayId = date => "day-" + date;
+const NAMES = { log: "Work log", tasks: "To-do list", diary: "Diary", note: "Note", image: "Image", link: "Link", board: "Board" };
+
+function el(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) k in e ? e[k] = v : e.setAttribute(k, v);
+  e.append(...kids);
+  return e;
+}
+
+/* ---------- State ---------- */
+let state, cur, sel = null, preview = null, saveFailed = false;
+const session = {};                       // undo and redo, per board
+const views = {};                         // scroll position and zoom, per board
+
+const snap = b => JSON.stringify({ title: b.title, cards: b.cards });
+const board = () => state.boards[cur];
+const ses = () => session[cur] ??= { undo: [], redo: [], last: snap(board()) };
+
+function newBoard(id, title, cards, extra = {}) {
+  const b = { id, title, cards, history: [], ...extra };
+  b.history.push({ t: Date.now(), label: "Created", s: snap(b) });
+  return state.boards[id] = b;
+}
+function ensureDay(date) {
+  const id = dayId(date);
+  if (!state.boards[id]) newBoard(id, "", [
+    { id: uid(), type: "log", x: 40, y: 40, w: 380, items: [] },
+    { id: uid(), type: "tasks", x: 444, y: 40, w: 290, title: "Tasks", items: [] },
+    { id: uid(), type: "diary", x: 758, y: 40, w: 340, text: "" }
+  ], { date });
+  return id;
+}
+function seed() {
+  state = { boards: {}, files: {} };
+  const today = state.boards[ensureDay(iso(new Date()))];
+  const [log, tasks] = today.cards;
+  log.items = [
+    { id: uid(), time: "09:10", text: "Example entry: backup job failed overnight. The disk was full, so I cleared old logs." },
+    { id: uid(), time: "11:25", text: "Example entry: moved the backup folder to the NAS." }
+  ];
+  tasks.items = [
+    { id: uid(), done: true, text: "Check last night's backup" },
+    { id: uid(), done: false, text: "Set an alert for low disk space" },
+    { id: uid(), done: false, text: "Order a second disk" }
+  ];
+  newBoard("example", "Home server", [
+    { id: uid(), type: "note", x: 40, y: 40, w: 270, text: "Goal: every computer at home backs up to the NAS by itself, every night." },
+    { id: uid(), type: "tasks", x: 340, y: 40, w: 280, title: "Before it's done", items: [
+      { id: uid(), done: true, text: "Create the shared folder" }, { id: uid(), done: false, text: "Test a restore" }] },
+    { id: uid(), type: "note", x: 40, y: 190, w: 270, text: "A backup only counts once a restore has worked." }
+  ]);
+  today.cards.push(
+    { id: uid(), type: "board", x: 758, y: 420, w: 340, target: "example" },
+    { id: uid(), type: "note", x: 758, y: 210, w: 340, text: "Drag cards by their top edge.\nDouble-click the board to add a note.\nPaste an image or a link.\n\nThen delete something and open History." });
+  today.history = [{ t: Date.now(), label: "Created", s: snap(today) }];
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); saveFailed = false; }
+  catch { saveFailed = true; }
+  $("#status").textContent = saveFailed ? "Not saved: browser storage is full" : "Saved " + clock(new Date());
+  $("#status").classList.toggle("bad", saveFailed);
+}
+
+/* ---------- Changes, undo, history ---------- */
+let pending = null, timer;
+function record(label, key) {
+  const b = board(), s = ses(), now = snap(b);
+  if (now === s.last) return;
+  s.undo.push(s.last); s.redo = []; s.last = now;
+  addHistory(b, label, key, now);
+}
+function addHistory(b, label, key, s) {
+  const last = b.history.at(-1), t = Date.now();
+  // Typing in one card for up to a minute counts as one version.
+  if (key && last.key === key && t - last.from < 60000) { last.s = s; last.t = t; }
+  else b.history.push({ t, from: t, label, key, s });
+  if (b.history.length > 300) b.history.splice(1, 1);
+  save(); drawFrame();
+}
+function typed(label, key) { pending = [label, key]; clearTimeout(timer); timer = setTimeout(flush, 700); }
+function flush() { clearTimeout(timer); if (pending) { const p = pending; pending = null; record(...p); } }
+function change(label, fn) { flush(); fn(); record(label); render(); }
+function load(b, s) { const d = JSON.parse(s); b.title = d.title; b.cards = d.cards; }
+function step(from, to, label) {
+  flush();
+  const s = ses(); if (!s[from].length || preview !== null) return;
+  s[to].push(s.last); s.last = s[from].pop();
+  load(board(), s.last); addHistory(board(), label, null, s.last); render();
+}
+const undo = () => step("undo", "redo", "Undid a change");
+const redo = () => step("redo", "undo", "Redid a change");
+
+/* ---------- Navigation ---------- */
+function go(id) {
+  flush(); cur = id; sel = null; preview = null; ses(); render(); applyView();
+}
+function shiftDay(n) {
+  const d = board().date ? fromIso(board().date) : new Date();
+  d.setDate(d.getDate() + n); go(ensureDay(iso(d)));
+}
+const dateName = (date, style) => fromIso(date).toLocaleDateString("en-GB", style);
+const boardName = b => b.date ? dateName(b.date, { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : b.title || "Untitled board";
+
+/* ---------- Rendering ---------- */
+function drawFrame() {
+  const b = board(), today = dayId(iso(new Date())), s = ses();
+  const link = (id, text) => { const e = el("button", { textContent: text, onclick: () => go(id) }); if (id === cur) e.setAttribute("aria-current", "page"); return e; };
+  const all = Object.values(state.boards);
+  const days = all.filter(x => x.date && x.id !== today && (x.history.length > 1 || x.id === cur)).sort((a, c) => c.date.localeCompare(a.date));
+  const armed = el("button", { textContent: "Start over with the example" });
+  armed.onclick = () => {
+    if (armed.dataset.sure) { flush(); seed(); for (const k in session) delete session[k]; save(); go(dayId(iso(new Date()))); }
+    else { armed.dataset.sure = 1; armed.textContent = "This erases everything. Click again."; }
+  };
+  $("#side").replaceChildren(
+    el("button", { textContent: "Today", onclick: () => go(ensureDay(iso(new Date()))), ...(cur === today ? { "aria-current": "page" } : {}) }),
+    ...(days.length ? [el("h2", { textContent: "Other days" }), ...days.map(d => link(d.id, dateName(d.date, { weekday: "short", day: "numeric", month: "short", year: "numeric" })))] : []),
+    el("h2", { textContent: "Boards" }),
+    ...all.filter(x => !x.date).map(x => link(x.id, boardName(x))),
+    el("button", { textContent: "+ New board", onclick: () => { flush(); const n = newBoard(uid(), "", []); save(); go(n.id); $("#title").focus(); } }),
+    el("div", { className: "foot" }, "Prototype. Saved only in this browser, and not encrypted.", armed));
+  const t = $("#title");
+  if (document.activeElement !== t) t.value = b.date ? boardName(b) : b.title;
+  t.readOnly = !!b.date || preview !== null; t.placeholder = "Untitled board";
+  $("#undo").disabled = !s.undo.length || preview !== null; $("#redo").disabled = !s.redo.length || preview !== null;
+  document.querySelectorAll("#add button").forEach(x => x.disabled = preview !== null);
+  $("#view").classList.toggle("preview", preview !== null);
+  $("#banner").hidden = preview === null;
+  if (preview !== null) $("#banner span").textContent = "Version from " + when(b.history[preview].t);
+  if (!$("#hist").hidden) $("#hist ol").replaceChildren(...b.history.map((h, i) => {
+    const e = el("button", { onclick: () => { flush(); sel = null; preview = i === b.history.length - 1 ? null : i; render(); } },
+      el("time", { textContent: when(h.t) }), el("span", { textContent: h.label + (i === b.history.length - 1 ? " (now)" : "") }));
+    e.setAttribute("aria-pressed", preview === i); return el("li", {}, e);
+  }).reverse());
+}
+const when = t => { const d = new Date(t); return (iso(d) === iso(new Date()) ? "" : d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + " ") + clock(d); };
+
+function render() {
+  const cards = preview === null ? board().cards : JSON.parse(board().history[preview].s).cards;
+  $("#board").replaceChildren(...cards.map(cardEl));
+  $("#board").inert = preview !== null;
+  document.querySelectorAll("#board textarea").forEach(grow);
+  drawFrame();
+}
+const grow = t => { t.style.height = "0"; t.style.height = Math.max(t.scrollHeight, 21) + "px"; };
+function area(value, props, onText) {
+  const t = el("textarea", { value, rows: 1, ...props });
+  t.addEventListener("input", () => { grow(t); onText(t.value); });
+  return t;
+}
+function cardEl(c) {
+  const edit = () => typed("Edited " + NAMES[c.type].toLowerCase(), c.id);
+  const e = el("section", { className: `card ${c.type}${c.id === sel ? " sel" : ""}`, tabIndex: 0 });
+  e.dataset.id = c.id; e.setAttribute("aria-label", NAMES[c.type]);
+  e.style.cssText = `left:${c.x}px;top:${c.y}px;width:${c.w}px`;
+  let name = el("span", { className: "name", textContent: NAMES[c.type] }), extra = [];
+  const body = el("div", { className: "body" });
+  const x = (label, fn) => el("button", { className: "x", textContent: "×", title: label, ariaLabel: label, onclick: fn });
+
+  if (c.type === "note" || c.type === "diary") {
+    const t = area(c.text, { placeholder: c.type === "note" ? "Write a note" : "How was your day?", ariaLabel: NAMES[c.type] }, v => { c.text = v; edit(); });
+    if (c.type === "diary") t.style.minHeight = "84px"; else t.style.minHeight = "42px";
+    body.append(t);
+  } else if (c.type === "log") {
+    const list = el("ul", { className: "rows" }, ...c.items.map(i => el("li", {},
+      el("time", { textContent: i.time }),
+      area(i.text, { ariaLabel: "Entry at " + i.time }, v => { i.text = v; edit(); }),
+      x("Delete entry", () => change("Deleted a log entry", () => c.items = c.items.filter(k => k !== i))))));
+    const q = el("input", { className: "quick", placeholder: "What did you just work on? Press Enter", ariaLabel: "New work log entry" });
+    q.onkeydown = ev => {
+      if (ev.key !== "Enter" || ev.isComposing || !q.value.trim()) return;
+      change("Added a log entry", () => c.items.push({ id: uid(), time: clock(new Date()), text: q.value.trim() }));
+      $(`[data-id="${c.id}"] .quick`).focus({ preventScroll: true });
+    };
+    body.append(list, q);
+  } else if (c.type === "tasks") {
+    name = el("input", { className: "name", value: c.title, placeholder: "To-do list", ariaLabel: "List title", oninput: () => { c.title = name.value; edit(); } });
+    if (c.items.length) extra.push(el("small", { textContent: `${c.items.filter(i => i.done).length} of ${c.items.length}`, title: "Finished" }));
+    const list = el("ul", { className: "rows" }, ...c.items.map(i => el("li", {},
+      el("input", { type: "checkbox", checked: i.done, ariaLabel: "Done: " + i.text, onchange: () => change(i.done ? "Reopened a task" : "Finished a task", () => i.done = !i.done) }),
+      area(i.text, { className: i.done ? "done" : "", ariaLabel: "Task" }, v => { i.text = v; edit(); }),
+      x("Delete task", () => change("Deleted a task", () => c.items = c.items.filter(k => k !== i))))));
+    const q = el("input", { className: "quick", placeholder: "Add a task and press Enter", ariaLabel: "New task" });
+    q.onkeydown = ev => {
+      if (ev.key !== "Enter" || ev.isComposing || !q.value.trim()) return;
+      change("Added a task", () => c.items.push({ id: uid(), done: false, text: q.value.trim() }));
+      $(`[data-id="${c.id}"] .quick`).focus({ preventScroll: true });
+    };
+    body.append(list, q);
+  } else if (c.type === "image") {
+    body.append(el("img", { src: state.files[c.file] || "", alt: c.text || "Image", draggable: false }),
+      area(c.text || "", { placeholder: "Add a caption", ariaLabel: "Caption" }, v => { c.text = v; edit(); }));
+  } else if (c.type === "link") {
+    const shown = el("div"), show = () => {
+      const url = safeUrl(c.url);
+      shown.replaceChildren(url ? el("a", { href: url, target: "_blank", rel: "noopener noreferrer", textContent: "Open " + new URL(url).hostname }) : "");
+    };
+    const inp = el("input", { className: "quick", value: c.url, placeholder: "Paste a web address", ariaLabel: "Web address", oninput: () => { c.url = inp.value; show(); edit(); } });
+    show(); body.append(shown, inp);
+  } else if (c.type === "board") {
+    const b = state.boards[c.target];
+    body.append(el("button", { className: "open", textContent: "Open " + (b ? boardName(b) : "board"), onclick: () => go(c.target) }));
+  }
+  e.append(el("header", {}, name, ...extra, x("Delete " + NAMES[c.type].toLowerCase(), () => removeCard(c.id))), body, el("div", { className: "grip", title: "Drag to change the width" }));
+  return e;
+}
+function safeUrl(s) {
+  s = s.trim(); if (!s) return null;
+  try { const u = new URL(/^[a-z][a-z0-9+.-]*:/i.test(s) ? s : "https://" + s); return /^https?:$/.test(u.protocol) ? u.href : null; } catch { return null; }
+}
+function select(id) { sel = id; document.querySelectorAll(".card").forEach(e => e.classList.toggle("sel", e.dataset.id === id)); }
+function removeCard(id) {
+  const c = board().cards.find(k => k.id === id); if (!c) return;
+  change("Deleted " + NAMES[c.type].toLowerCase(), () => board().cards = board().cards.filter(k => k !== c)); sel = null;
+}
+
+/* ---------- Adding cards ---------- */
+function spot() {
+  const r = $("#view").getBoundingClientRect(), v = view();
+  let x = Math.round((r.width / 2 - v.x) / v.z - 130), y = Math.round((r.height / 3 - v.y) / v.z);
+  while (board().cards.some(c => Math.abs(c.x - x) < 12 && Math.abs(c.y - y) < 12)) { x += 24; y += 24; }
+  return { x, y };
+}
+function add(type, data = {}, at = spot()) {
+  if (preview !== null) return;
+  const c = { id: uid(), type, w: 260, ...at, ...({ note: { text: "" }, tasks: { title: "", items: [] }, link: { url: "" } }[type] || {}), ...data };
+  change("Added " + NAMES[type].toLowerCase(), () => { if (type === "board") { c.target = newBoard(uid(), data.title || "New board", []).id; } board().cards.push(c); sel = c.id; });
+  $(`[data-id="${c.id}"]`).querySelector("textarea, .quick, .open")?.focus({ preventScroll: true });
+}
+async function addImage(file, at) {
+  try {
+    const bmp = await createImageBitmap(file), k = Math.min(1, 1000 / Math.max(bmp.width, bmp.height));
+    const cv = el("canvas", { width: Math.max(1, bmp.width * k), height: Math.max(1, bmp.height * k) });
+    cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height);
+    const id = uid(); state.files[id] = cv.toDataURL("image/webp", .82); add("image", { file: id, text: "" }, at);
+  } catch { $("#status").textContent = "That image could not be opened"; $("#status").classList.add("bad"); }
+}
+$("#add").onclick = ev => { const t = ev.target.dataset.add; if (t === "image") $("#file").click(); else if (t) add(t); };
+$("#file").onchange = ev => { if (ev.target.files[0]) addImage(ev.target.files[0]); ev.target.value = ""; };
+
+/* ---------- Moving, resizing, panning, zooming ---------- */
+const view = () => views[cur] ??= { x: 0, y: 0, z: 1 };
+function applyView() {
+  const v = view(), g = 24 * v.z;
+  $("#board").style.transform = `translate(${v.x}px,${v.y}px) scale(${v.z})`;
+  $("#view").style.backgroundSize = `${g}px ${g}px`; $("#view").style.backgroundPosition = `${v.x}px ${v.y}px`;
+  $("#zfit").textContent = Math.round(v.z * 100) + "%";
+}
+function zoom(k, px, py) {
+  const v = view(), r = $("#view").getBoundingClientRect(); px ??= r.width / 2; py ??= r.height / 2;
+  const z = Math.min(2, Math.max(.3, v.z * k));
+  v.x = px - (px - v.x) * z / v.z; v.y = py - (py - v.y) * z / v.z; v.z = z; applyView();
+}
+const V = $("#view");
+V.addEventListener("pointerdown", ev => {
+  if (ev.button > 1 || ev.target.closest("#add,#hist,#banner")) return;
+  const ce = ev.target.closest(".card"), v = view(), sx = ev.clientX, sy = ev.clientY;
+  if (ce && ev.button === 0) {
+    select(ce.dataset.id);
+    const grip = ev.target.closest(".grip");
+    if (!grip && ev.target.closest("input,textarea,button,a")) return;
+    flush();
+    const c = board().cards.find(k => k.id === ce.dataset.id), o = { x: c.x, y: c.y, w: c.w }; let moved = false;
+    ce.setPointerCapture(ev.pointerId); ce.style.zIndex = 9;
+    ce.onpointermove = m => {
+      const dx = (m.clientX - sx) / v.z, dy = (m.clientY - sy) / v.z;
+      if (!moved && Math.hypot(dx, dy) < 3) return; moved = true;
+      if (grip) { c.w = Math.round(Math.max(180, o.w + dx)); ce.style.width = c.w + "px"; ce.querySelectorAll("textarea").forEach(grow); }
+      else { c.x = Math.round(o.x + dx); c.y = Math.round(o.y + dy); ce.style.left = c.x + "px"; ce.style.top = c.y + "px"; }
+    };
+    ce.onpointerup = ce.onpointercancel = () => {
+      ce.onpointermove = ce.onpointerup = ce.onpointercancel = null; ce.style.zIndex = "";
+      if (moved) change((grip ? "Resized " : "Moved ") + NAMES[c.type].toLowerCase(), () => { const a = board().cards; a.push(...a.splice(a.indexOf(c), 1)); });
+    };
+    return;
+  }
+  select(null); document.activeElement?.blur();
+  const ox = v.x, oy = v.y; V.setPointerCapture(ev.pointerId); V.classList.add("panning");
+  V.onpointermove = m => { v.x = ox + m.clientX - sx; v.y = oy + m.clientY - sy; applyView(); };
+  V.onpointerup = V.onpointercancel = () => { V.onpointermove = V.onpointerup = V.onpointercancel = null; V.classList.remove("panning"); };
+});
+V.addEventListener("wheel", ev => {
+  if (ev.target.closest("#hist")) return;
+  ev.preventDefault(); const v = view(), r = V.getBoundingClientRect();
+  if (ev.ctrlKey || ev.metaKey) return zoom(Math.exp(-ev.deltaY / 500), ev.clientX - r.left, ev.clientY - r.top);
+  const u = ev.deltaMode ? 30 : 1;
+  v.x -= (ev.shiftKey ? ev.deltaY : ev.deltaX) * u; v.y -= (ev.shiftKey ? 0 : ev.deltaY) * u; applyView();
+}, { passive: false });
+const at = ev => { const r = V.getBoundingClientRect(), v = view(); return { x: Math.round((ev.clientX - r.left - v.x) / v.z), y: Math.round((ev.clientY - r.top - v.y) / v.z) }; };
+V.addEventListener("dblclick", ev => { if (!ev.target.closest(".card,#add,#hist,#banner")) add("note", {}, at(ev)); });
+V.addEventListener("dragover", ev => ev.preventDefault());
+V.addEventListener("drop", ev => { ev.preventDefault(); const f = [...ev.dataTransfer.files].find(k => k.type.startsWith("image/")); if (f) addImage(f, at(ev)); });
+V.addEventListener("focusin", ev => { const c = ev.target.closest(".card"); if (c) select(c.dataset.id); });
+V.addEventListener("scroll", () => { V.scrollTop = V.scrollLeft = 0; });
+
+/* ---------- Buttons and keys ---------- */
+$("#prev").onclick = () => shiftDay(-1); $("#next").onclick = () => shiftDay(1);
+$("#today").onclick = () => go(ensureDay(iso(new Date())));
+$("#undo").onclick = undo; $("#redo").onclick = redo;
+$("#zin").onclick = () => zoom(1.2); $("#zout").onclick = () => zoom(1 / 1.2);
+$("#zfit").onclick = () => { views[cur] = { x: 0, y: 0, z: 1 }; applyView(); };
+$("#title").oninput = ev => { board().title = ev.target.value; typed("Renamed the board", "title"); };
+$("#history").onclick = () => {
+  flush(); const h = $("#hist"); h.hidden = !h.hidden; $("#history").setAttribute("aria-expanded", !h.hidden);
+  if (h.hidden) preview = null; render();
+};
+$("#closePrev").onclick = () => { preview = null; render(); };
+$("#restore").onclick = () => {
+  const h = board().history[preview]; preview = null;
+  load(board(), h.s); record("Restored version from " + when(h.t)); render();
+};
+const editing = t => t.matches?.("textarea, input:not([type=checkbox])");
+addEventListener("keydown", ev => {
+  const mod = ev.ctrlKey || ev.metaKey, k = ev.key.toLowerCase();
+  if (mod && (k === "z" || k === "y")) {
+    if (ev.target.matches?.(".quick") && ev.target.value && !ev.target.closest(".link")) return;   // unsent text: normal text undo
+    ev.preventDefault(); return k === "y" || ev.shiftKey ? redo() : undo();
+  }
+  if (ev.key === "Escape") { if (preview !== null) { preview = null; render(); } else document.activeElement?.blur(); return; }
+  if (mod || ev.altKey || editing(ev.target) || preview !== null) return;
+  if (k === "n") { ev.preventDefault(); add("note"); }
+  if (!sel) return;
+  if (ev.key === "Delete" || ev.key === "Backspace") { ev.preventDefault(); removeCard(sel); }
+  const d = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, -12], ArrowDown: [0, 12] }[ev.key];
+  if (d) {
+    ev.preventDefault(); const c = board().cards.find(q => q.id === sel); c.x += d[0]; c.y += d[1];
+    const e = $(`[data-id="${sel}"]`); e.style.left = c.x + "px"; e.style.top = c.y + "px"; typed("Moved " + NAMES[c.type].toLowerCase(), "move" + c.id);
+  }
+});
+addEventListener("paste", ev => {
+  if (preview !== null) return;
+  const f = [...ev.clipboardData.files].find(k => k.type.startsWith("image/"));
+  if (f) { ev.preventDefault(); return addImage(f); }
+  if (editing(ev.target)) return;
+  const t = ev.clipboardData.getData("text/plain").trim(); if (!t) return;
+  ev.preventDefault(); /^https?:\/\/\S+$/i.test(t) ? add("link", { url: t }) : add("note", { text: t });
+});
+addEventListener("pagehide", flush);
+document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); });
+// Two open tabs would overwrite each other, so the older one follows the newer.
+addEventListener("storage", ev => { if (ev.key === KEY && ev.newValue) { state = JSON.parse(ev.newValue); for (const k in session) delete session[k]; if (!state.boards[cur]) cur = ensureDay(iso(new Date())); pending = null; preview = null; render(); } });
+
+try { state = JSON.parse(localStorage.getItem(KEY)); } catch { state = null; }
+if (!state?.boards) { seed(); save(); }
+go(ensureDay(iso(new Date())));
+</script>
+</body>
+</html>
