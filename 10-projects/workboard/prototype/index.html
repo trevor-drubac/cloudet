@@ -46,6 +46,9 @@ button:disabled { opacity: .4; cursor: default; }
 
 #view { position: relative; overflow: hidden; min-height: 0; touch-action: none; cursor: grab; background-image: radial-gradient(var(--dot) 1px, transparent 1px); }
 #view.panning { cursor: grabbing; }
+/* Dragging must not select text; the fields you type in still allow it. */
+#view, #bar, #side { -webkit-user-select: none; user-select: none; }
+#view :is(input, textarea), #title { -webkit-user-select: text; user-select: text; }
 #board { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 
 .card { --c: var(--plain); position: absolute; background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); cursor: default; }
@@ -407,7 +410,7 @@ V.addEventListener("pointerdown", ev => {
     };
     return;
   }
-  select(null); document.activeElement?.blur();
+  select(null); document.activeElement?.blur(); getSelection().removeAllRanges();
   const ox = v.x, oy = v.y; V.setPointerCapture(ev.pointerId); V.classList.add("panning");
   V.onpointermove = m => { v.x = ox + m.clientX - sx; v.y = oy + m.clientY - sy; applyView(); };
   V.onpointerup = V.onpointercancel = () => { V.onpointermove = V.onpointerup = V.onpointercancel = null; V.classList.remove("panning"); };
