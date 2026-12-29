@@ -35,6 +35,9 @@ button:disabled { opacity: .4; cursor: default; }
 #side h2 { font-size: 12px; font-weight: 600; color: var(--muted); margin: 16px 9px 4px; }
 #side button { text-align: left; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 0; }
 #side button[aria-current] { background: var(--hover); font-weight: 600; }
+#side details { margin-top: 12px; } #side summary { padding: 4px 9px; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; border-radius: 6px; }
+#side .gone { display: flex; align-items: center; padding-left: 9px; } #side .gone span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+#side .gone button { width: auto; color: var(--focus); }
 #side .foot { margin-top: auto; padding: 16px 9px 0; font-size: 12px; color: var(--muted); }
 #side .foot button { padding: 4px 0; font-size: 12px; text-decoration: underline; }
 
@@ -103,6 +106,7 @@ button:disabled { opacity: .4; cursor: default; }
     <button id="undo" title="Undo (Ctrl+Z)">Undo</button>
     <button id="redo" title="Redo (Ctrl+Y)">Redo</button>
     <button id="history" aria-expanded="false">History</button>
+    <button id="del" title="Move this board to Recently deleted" hidden>Delete board</button>
     <button class="zoom" id="zout" title="Zoom out" aria-label="Zoom out">−</button>
     <button class="zoom" id="zfit" title="Reset the view">100%</button>
     <button class="zoom" id="zin" title="Zoom in" aria-label="Zoom in">+</button>
@@ -237,6 +241,20 @@ function shiftDay(n) {
 const dateName = (date, style) => fromIso(date).toLocaleDateString("en-GB", style);
 const boardName = b => b.date ? dateName(b.date, { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : b.title || "Untitled board";
 
+/* ---------- Deleting and restoring boards ---------- */
+let trashOpen = false;
+const linkTo = id => () => state.boards[id].deleted ? restoreBoard(id) : go(id);
+function say(text) { if (!saveFailed) $("#status").textContent = text; }
+function deleteBoard() {
+  const b = board(); if (b.date || preview !== null) return;
+  flush(); b.deleted = Date.now(); trashOpen = true;
+  go(ensureDay(iso(new Date()))); save(); say(`Deleted "${boardName(b)}"`); $("#side summary")?.focus();
+}
+function restoreBoard(id) {
+  flush(); const b = state.boards[id]; delete b.deleted;
+  go(id); save(); say(`Restored "${boardName(b)}"`); $("#title").focus();
+}
+
 /* ---------- Rendering ---------- */
 function drawFrame() {
   const b = board(), today = dayId(iso(new Date())), s = ses();
@@ -248,16 +266,23 @@ function drawFrame() {
     if (armed.dataset.sure) { flush(); seed(); for (const k in session) delete session[k]; save(); go(dayId(iso(new Date()))); }
     else { armed.dataset.sure = 1; armed.textContent = "This erases everything. Click again."; }
   };
+  const gone = all.filter(x => x.deleted).sort((a, c) => c.deleted - a.deleted);
+  const trash = el("details", { open: trashOpen }, el("summary", { textContent: `Recently deleted (${gone.length})` }),
+    ...gone.map(x => el("div", { className: "gone" }, el("span", { textContent: boardName(x), title: "Deleted " + when(x.deleted) }),
+      el("button", { textContent: "Restore", ariaLabel: `Restore ${boardName(x)}`, onclick: () => restoreBoard(x.id) }))));
+  trash.ontoggle = () => trashOpen = trash.open;
   $("#side").replaceChildren(
     el("button", { textContent: "Today", onclick: () => go(ensureDay(iso(new Date()))), ...(cur === today ? { "aria-current": "page" } : {}) }),
     ...(days.length ? [el("h2", { textContent: "Other days" }), ...days.map(d => link(d.id, dateName(d.date, { weekday: "short", day: "numeric", month: "short", year: "numeric" })))] : []),
     el("h2", { textContent: "Boards" }),
-    ...all.filter(x => !x.date).map(x => link(x.id, boardName(x))),
+    ...all.filter(x => !x.date && !x.deleted).map(x => link(x.id, boardName(x))),
     el("button", { textContent: "+ New board", onclick: () => { flush(); const n = newBoard(uid(), "", []); save(); go(n.id); $("#title").focus(); } }),
+    ...(gone.length ? [trash] : []),
     el("div", { className: "foot" }, "Prototype. Saved only in this browser, and not encrypted.", armed));
   const t = $("#title");
   if (document.activeElement !== t) t.value = b.date ? boardName(b) : b.title;
   t.readOnly = !!b.date || preview !== null; t.placeholder = "Untitled board";
+  $("#del").hidden = !!b.date; $("#del").disabled = preview !== null;
   $("#undo").disabled = !s.undo.length || preview !== null; $("#redo").disabled = !s.redo.length || preview !== null;
   document.querySelectorAll("#add button").forEach(x => x.disabled = preview !== null);
   $("#view").classList.toggle("preview", preview !== null);
@@ -335,7 +360,7 @@ function cardEl(c) {
     show(); body.append(shown, inp);
   } else if (c.type === "board") {
     const b = state.boards[c.target];
-    body.append(el("button", { className: "open", textContent: "Open " + (b ? boardName(b) : "board"), onclick: () => go(c.target) }));
+    body.append(el("button", { className: "open", textContent: b.deleted ? `Restore ${boardName(b)} (deleted)` : "Open " + boardName(b), onclick: linkTo(c.target) }));
   }
   e.append(el("header", {}, name, ...extra, x("Delete " + NAMES[c.type].toLowerCase(), () => removeCard(c.id))), body, el("div", { className: "grip", title: "Drag to change the width" }));
   return e;
@@ -432,7 +457,7 @@ V.addEventListener("scroll", () => { V.scrollTop = V.scrollLeft = 0; });
 /* ---------- Buttons and keys ---------- */
 $("#prev").onclick = () => shiftDay(-1); $("#next").onclick = () => shiftDay(1);
 $("#today").onclick = () => go(ensureDay(iso(new Date())));
-$("#undo").onclick = undo; $("#redo").onclick = redo;
+$("#del").onclick = deleteBoard; $("#undo").onclick = undo; $("#redo").onclick = redo;
 $("#zin").onclick = () => zoom(1.2); $("#zout").onclick = () => zoom(1 / 1.2);
 $("#zfit").onclick = () => { views[cur] = { x: 0, y: 0, z: 1 }; applyView(); };
 $("#title").oninput = ev => { board().title = ev.target.value; typed("Renamed the board", "title"); };
@@ -474,7 +499,7 @@ addEventListener("paste", ev => {
 addEventListener("pagehide", flush);
 document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); });
 // Two open tabs would overwrite each other, so the older one follows the newer.
-addEventListener("storage", ev => { if (ev.key === KEY && ev.newValue) { state = JSON.parse(ev.newValue); for (const k in session) delete session[k]; if (!state.boards[cur]) cur = ensureDay(iso(new Date())); pending = null; preview = null; render(); } });
+addEventListener("storage", ev => { if (ev.key === KEY && ev.newValue) { state = JSON.parse(ev.newValue); for (const k in session) delete session[k]; if (!state.boards[cur] || state.boards[cur].deleted) cur = ensureDay(iso(new Date())); pending = null; preview = null; render(); } });
 
 try { state = JSON.parse(localStorage.getItem(KEY)); } catch { state = null; }
 if (!state?.boards) { seed(); save(); }
