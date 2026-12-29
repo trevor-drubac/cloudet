@@ -7,81 +7,106 @@ status: draft
 
 # Workboard Roadmap
 
-Workboard is a tech work log and personal diary for keeping track of the day. This is the order in which it gets built. There are no dates: a milestone is finished when its "Done when" line is true.
+Workboard is a light, local desktop app for keeping track of the day on a visual board. This is the order in which it gets built. There are no dates: a milestone is finished when its "Done when" line is true.
 
 **Now:** Milestone 0. No code has been written yet.
 
 | Milestone | Result |
 | --------- | ------ |
-| 0. Foundations | An empty app window that builds on all three platforms |
-| 1. Today (v0.1) | A daily page with tasks, work log and diary, with optional diary encryption |
-| 2. Looking back (v0.2) | Calendar, search, tags and a task board |
-| 3. Public release (v1.0) | Installers and a stable file format |
+| 0. Prototype | A clickable board to try out, and proof that the app stays light |
+| 1. Today's board (v0.1) | Daily and project boards, saved locally, with full history |
+| 2. Sync and privacy (v0.2) | Network share sync and optional diary encryption |
+| 3. Looking back (v0.3) | Calendar, search and tags |
+| 4. Public release (v1.0) | Installers and a stable file format |
 
-## Milestone 0: Foundations
+## Resource targets
 
-- [ ] Settle the tech stack and encryption method under "Open decisions"
+Goals to measure on every release, not results. "Large board" means 500 cards.
+
+| Measure | Target |
+| ------- | ------ |
+| Memory with a normal day open | Under 150 MB, including the system web view |
+| Processor use when idle | About 0% |
+| Start to a usable board | Under 2 seconds |
+| Moving cards on a large board | Smooth, with no visible lag |
+| After closing the window | Nothing left running |
+
+## Milestone 0: Prototype
+
+- [ ] Clickable prototype of today's board, to agree on how it should feel
+- [ ] Bare app window, measured against the resource targets
+- [ ] Change the tech stack now if the memory target is out of reach
+- [ ] Write down the file format, with history, sync and encryption in mind
 - [ ] Create a separate `workboard` code repository with a license
-- [ ] Set up the app
-- [ ] Write down the file format for a day, plain and encrypted
-- [ ] Run linting, tests and builds automatically on Windows, macOS and Linux
 
-**Done when:** a fresh clone builds and opens a window on all three platforms.
+**Done when:** the prototype feels right and the bare app is well inside the targets.
 
-## Milestone 1: Today (v0.1)
+## Milestone 1: Today's board (v0.1)
 
-- [ ] Choose a journal folder and reopen it on the next launch
-- [ ] Open on today's page, created automatically
-- [ ] Add, tick off and delete tasks
-- [ ] Add timestamped work log entries, including code blocks
-- [ ] Write a diary entry, saved in its own file
-- [ ] Optional diary encryption: turn on or off, unlock with a password, lock when idle
-- [ ] Recovery key, created when encryption is turned on
-- [ ] Never write decrypted diary text to disk, including temporary files and logs
-- [ ] Go to the previous or next day
+- [ ] Open on today's board, created automatically with work log, tasks and diary
+- [ ] Note, to-do, image and link cards
+- [ ] Drag, resize and group cards in columns
+- [ ] Project boards, and boards inside boards
+- [ ] Undo and redo
+- [ ] Version history: preview and restore any card or board, including deleted ones
 - [ ] Save automatically, with safe file writes so nothing is lost
-- [ ] Test saving and loading, including hand-edited files, wrong passwords and interrupted encryption
+- [ ] Test saving, restoring and hand-edited files
 
-**Done when:** you have used it every day for two weeks without losing an entry.
+**Done when:** you have used it every day for two weeks, lost nothing, and restored an old version successfully.
 
-## Milestone 2: Looking back (v0.2)
+## Milestone 2: Sync and privacy (v0.2)
+
+- [ ] Choose a network folder and sync in both directions
+- [ ] Keep working when the share is offline, then catch up
+- [ ] Keep both versions when two computers changed the same card
+- [ ] Choose whether the diary is synced
+- [ ] Optional diary encryption with a password, idle lock and recovery key, covering diary history too
+- [ ] Never write decrypted diary text to disk, including temporary files and logs
+- [ ] Test lost connections, two computers at once, wrong passwords and interrupted encryption
+
+**Done when:** two computers share a workspace for two weeks, with the network dropping out, and nothing is lost.
+
+## Milestone 3: Looking back (v0.3)
 
 - [ ] Calendar showing which days have entries
-- [ ] Search across all days (diary entries only while unlocked)
-- [ ] Tags for projects, with a page listing every entry for a tag
+- [ ] Search across all boards and days (diary only while unlocked)
+- [ ] Tags for projects
 - [ ] Move unfinished tasks to the next day
-- [ ] Task board: open tasks from all days as To do, Doing and Done
-- [ ] Global shortcut to log an entry while in another app
+- [ ] Arrows between cards, file cards and code highlighting
 - [ ] Light and dark themes
 
 **Done when:** you can answer "when did I last work on this, and what did I do?" in a few seconds.
 
-## Milestone 3: Public release (v1.0)
+## Milestone 4: Public release (v1.0)
 
-- [ ] Freeze the file format, and migrate older journals automatically
+- [ ] Freeze the file format, and migrate older workspaces automatically
 - [ ] Installers for Windows, macOS and Linux
 - [ ] Accessibility check: screen readers, keyboard focus and contrast
 - [ ] User guide, plus `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` and `SECURITY.md`
 
-**Done when:** someone new can install Workboard and write their first day without help.
+**Done when:** someone new can install Workboard and fill in their first day without help.
 
 ## Later
 
 - Weekly summary of the work log
-- Images and attachments
-- Mood or energy tracking
-- Reminder to write at the end of the day
+- Drawing on boards
+- Board templates
 - Pull in Git commits as work log entries
 
 ## Decided
 
-- **Diary encryption is optional** (2026-12-28). Off by default, diary only, and included from v0.1.
+- **Light, simple and fully local** (2026-12-29). A feature that breaks the resource targets doesn't ship.
+- **Visual boards** (2026-12-29). Cards are placed freely, and each day has its own board.
+- **Any change can be reverted** (2026-12-29). History is part of v0.1.
+- **Sync goes to a network share** (2026-12-29). Optional, with no server or cloud. The local copy is always the one you work on.
+- **Diary encryption is optional** (2026-12-28). Off by default, diary only.
 
 ## Open decisions
 
 | Question | Working assumption | Decide by |
 | -------- | ------------------ | --------- |
+| Tech stack | Tauri, Svelte and TypeScript, if it meets the memory target | End of Milestone 0 |
 | Encryption method | The open `age` format through an existing, maintained library, never home-made cryptography | Before the file format is written |
-| Tech stack | Tauri, React and TypeScript | Start of Milestone 0 |
+| History clean-up | Keep everything until the user cleans up | End of Milestone 1 |
 | License | MIT | Before the code repository is public |
 | Name | "Workboard" as a working title | v1.0 |

@@ -1,82 +1,88 @@
 # Workboard
 
-**An open-source desktop app for keeping track of your day: a tech work log and a personal diary in one place.**
+**A light, open-source desktop app for keeping track of your day on a visual board: tech work log, tasks and personal diary in one place.**
 
-Open Workboard and you see today. Note what you worked on, write a few lines about your day, and tick off your tasks. Everything stays on your own machine in plain files. It works offline and needs no account.
+Open Workboard and you see today's board. Drop notes, to-do lists, images and links anywhere on it, log what you worked on, and write a few lines about your day. Everything stays on your own computer, and you can go back to any earlier version.
 
 > **Status:** planning. No code has been written yet, so everything below describes the intended app. Feedback is welcome.
 
 ---
 
-## What a day looks like
+## Principles
 
-Each day is one page with three parts:
-
-| Part | What it's for |
-| ---- | ------------- |
-| **Tasks** | What you plan to do today. Unfinished tasks can move to tomorrow. |
-| **Work log** | Timestamped entries on what you did: fixes, decisions, commands, code snippets, links. |
-| **Diary** | Free writing about your day, kept separate from work. |
+1. **Simple.** A small set of card types that work the same way everywhere.
+2. **Light.** Little memory, almost no processor use when idle, and nothing left running after you close it.
+3. **Local.** No cloud, account or telemetry. It works fully offline.
+4. **Reversible.** Every change can be undone, today or months later.
 
 ## Features
 
-- **Opens on today.** Start typing straight away, with no setup for each day.
-- **Quick log.** Add a timestamped work entry with one shortcut.
-- **Made for tech work.** Markdown, code blocks with highlighting, and tags for projects.
-- **Look back.** Browse by calendar, or search every past day.
-- **Task board.** See open tasks from all days as To do, Doing and Done.
-- **Work and diary kept apart.** They are saved in separate files, so you can share or back up your work log without your diary.
-- **Private by default.** No cloud, no login, no telemetry.
-- **Optional diary encryption.** Lock your diary with a password. Off by default, and your work log stays in plain files either way.
+- **A board for each day.** Workboard opens on today, with a work log, tasks and diary ready to fill in.
+- **Boards for anything else.** Create boards for projects or ideas, and place boards inside boards.
+- **Free layout.** Drag cards anywhere, group them in columns, and connect them with arrows.
+- **Simple cards.** Notes, to-do lists, images, links, files and code snippets.
+- **Version history.** Restore a card or a whole board to an earlier version.
+- **Sync to a network share.** Optionally keep a copy on a NAS or shared folder, and use it from more than one computer.
+- **Optional diary encryption.** Lock your diary with a password. Off by default, and work stays in plain files either way.
 
 See the [roadmap](Workboard%20Roadmap.md) for the build order.
 
+## Undo and version history
+
+- `Ctrl/Cmd + Z` undoes recent changes while you work.
+- Workboard also saves earlier versions as you go. Open **History** on a card or board to preview and restore one.
+- Restoring adds a new version, so a restore can be undone too.
+- Deleted cards and boards can be restored from history.
+- History is kept until you choose to clean it up. It takes extra disk space, mostly for images.
+
+History protects you from mistakes, not from a failed disk. Keep a backup as well, for example through sync.
+
+## Sync to a network share
+
+You always work on the local copy, so Workboard stays fast and keeps working when the share is offline. When the share is available, changes are copied in both directions.
+
+- **No server needed.** Any folder your computer can open works, such as `\\nas\workboard`.
+- **No silent overwrites.** If the same card was changed on two computers, both versions are kept and you choose.
+- **History comes along,** so a deletion that syncs by mistake can still be restored.
+- **Your choice of what to sync.** You can leave the diary out. An encrypted diary stays encrypted on the share.
+
+Anyone with access to the share can read what isn't encrypted.
+
 ## How your data is stored
 
-Your journal is an ordinary folder, with one Markdown file per day for each part:
+A workspace is an ordinary folder. Text is Markdown, and layout is kept separately in JSON:
 
 ```
-my-journal/
-├── work/
-│   └── 2027/
-│       └── 2027-01-15.md     # tasks and work log
-└── diary/
-    └── 2027/
-        └── 2027-01-15.md     # personal entry
+my-workspace/
+├── days/
+│   └── 2027-01-15/
+│       ├── board.json        # where each card sits
+│       ├── work-log.md
+│       └── tasks.md
+├── diary/
+│   └── 2027-01-15.md         # separate, can be encrypted
+├── boards/
+│   └── home-server/
+│       ├── board.json
+│       └── cards/
+│           └── backup-plan.md
+├── files/                    # images and attachments
+└── .history/                 # earlier versions
 ```
 
-A work file looks like this:
+You can read the text in any editor, including Obsidian, even without Workboard (unless you encrypt the diary).
 
-```markdown
----
-date: 2027-01-15
-tags: [website, backend]
----
-
-## Tasks
-
-- [x] Fix the login timeout
-- [ ] Review the backup script
-
-## Work log
-
-- **09:40** Login timeout came from an expired session token. Added a refresh.
-- **14:15** Decided to keep SQLite for now. Simpler to back up.
-```
-
-The files are readable in any text editor, including Obsidian, even without Workboard (unless you encrypt the diary).
-
-**Keep your journal folder out of public repositories.** Plain files can be read by anyone who can open the folder.
+**Keep your workspace out of public repositories.** Plain files can be read by anyone who can open the folder.
 
 ### Encrypting the diary
 
 Encryption is optional and covers the diary only. When you turn it on:
 
-- Existing and new diary entries are saved as encrypted files, and Workboard asks for your password to open them.
+- Existing and new diary entries, including their history, are saved as encrypted files. Workboard asks for your password to open them.
 - You get a recovery key to keep somewhere safe. **If you lose both the password and the recovery key, the entries cannot be recovered.**
 - Other apps, including Obsidian, can no longer read the diary. You can turn encryption off again to get plain Markdown back.
 - File names stay visible, so someone with access to the folder can see which days have an entry, but not what it says.
-- Copies made earlier, such as backups or synced versions, stay unencrypted until you delete them.
+- Copies made elsewhere earlier, such as backups, stay unencrypted until you delete them.
 
 ---
 
@@ -85,7 +91,7 @@ Encryption is optional and covers the diary only. When you turn it on:
 ### Tech stack
 
 - **Shell:** [Tauri](https://tauri.app/) (Rust), which keeps the app small and fast
-- **UI:** TypeScript + React
+- **UI:** TypeScript + [Svelte](https://svelte.dev/), which adds little code to the app
 - **Build tooling:** Vite
 - **Tests:** Vitest (UI), `cargo test` (Rust core)
 
@@ -122,8 +128,8 @@ npm run tauri dev
 
 ```
 workboard/
-├── src/            # React UI (components, state, views)
-├── src-tauri/      # Rust backend: file storage, OS integration
+├── src/            # Svelte UI (components, state, views)
+├── src-tauri/      # Rust backend: files, history, sync
 ├── docs/           # User and developer documentation
 └── tests/          # End-to-end tests
 ```
@@ -163,4 +169,4 @@ Workboard is released under the [MIT License](LICENSE).
 
 ## Acknowledgements
 
-Built with [Tauri](https://tauri.app/), [React](https://react.dev/) and the many open-source libraries listed in `package.json` and `Cargo.toml`.
+Built with [Tauri](https://tauri.app/), [Svelte](https://svelte.dev/) and the many open-source libraries listed in `package.json` and `Cargo.toml`.
