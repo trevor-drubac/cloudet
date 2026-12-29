@@ -50,6 +50,9 @@ Goals to measure on every release, not results. "Large board" means 500 cards.
 - [ ] Undo and redo
 - [ ] Version history: preview and restore any card or board, including deleted ones
 - [ ] Save automatically, with safe file writes so nothing is lost
+- [ ] Zoom with the mouse wheel, and an overview map
+- [ ] Delete boards, and restore them from a "Recently deleted" list
+- [ ] Export a whole board or part of it as PDF, Markdown, PNG or JPG
 - [ ] Test saving, restoring and hand-edited files
 
 **Done when:** you have used it every day for two weeks, lost nothing, and restored an old version successfully.
@@ -98,6 +101,7 @@ Goals to measure on every release, not results. "Large board" means 500 cards.
 - **Light, simple and fully local** (2026-12-29). A feature that breaks the resource targets doesn't ship.
 - **Visual boards** (2026-12-29). Cards are placed freely, and each day has its own board.
 - **Any change can be reverted** (2026-12-29). History is part of v0.1.
+- **Boards can be exported** (2026-12-29). Whole or in part, as PDF, Markdown, PNG or JPG, created locally.
 - **Sync goes to a network share** (2026-12-29). Optional, with no server or cloud. The local copy is always the one you work on.
 - **Diary encryption is optional** (2026-12-28). Off by default, diary only.
 

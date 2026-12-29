@@ -23,6 +23,7 @@ Open Workboard and you see today's board. Drop notes, to-do lists, images and li
 - **Simple cards.** Notes, to-do lists, images, links, files and code snippets.
 - **Version history.** Restore a card or a whole board to an earlier version.
 - **Sync to a network share.** Optionally keep a copy on a NAS or shared folder, and use it from more than one computer.
+- **Export.** Save a whole board or part of it as PDF, Markdown, PNG or JPG, with or without the diary.
 - **Optional diary encryption.** Lock your diary with a password. Off by default, and work stays in plain files either way.
 
 See the [roadmap](Workboard%20Roadmap.md) for the build order.

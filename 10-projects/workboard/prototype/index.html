@@ -79,7 +79,7 @@ button:disabled { opacity: .4; cursor: default; }
 .card:hover .grip::after, .card.sel .grip::after { opacity: .7; }
 .preview .card { pointer-events: none; }
 
-#add, #hist, #banner, #map { position: absolute; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); cursor: default; }
+#add, #hist, #banner, #map, #exp, #pickHint { position: absolute; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); cursor: default; }
 #add { bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; padding: 4px; white-space: nowrap; }
 #hist { right: 12px; top: 12px; bottom: 12px; width: 270px; display: flex; flex-direction: column; padding: 10px; }
 #hist h2 { font-size: 15px; margin: 0 4px 2px; } #hist p { margin: 0 4px 8px; color: var(--muted); font-size: 13px; }
@@ -88,6 +88,14 @@ button:disabled { opacity: .4; cursor: default; }
 #hist li button[aria-pressed=true] { background: var(--hover); font-weight: 600; }
 #hist time { color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 400; }
 #banner { top: 12px; left: 12px; padding: 7px 8px 7px 14px; display: flex; gap: 8px; align-items: center; }
+#exp { right: 12px; top: 12px; width: 270px; padding: 12px; z-index: 12; }
+#exp h2 { font-size: 15px; margin: 0 0 8px; }
+#exp fieldset { border: 0; margin: 0 0 10px; padding: 0; } #exp legend { font-size: 12px; font-weight: 600; color: var(--muted); padding: 0 0 2px; }
+#exp label { display: flex; gap: 8px; align-items: center; padding: 3px 0; } #exp label small { color: var(--muted); }
+#exp .row { display: flex; gap: 6px; } #exp .row .primary { flex: 1; }
+#pick { position: absolute; inset: 0; z-index: 20; cursor: crosshair; touch-action: none; }
+#pick i { position: absolute; border: 2px solid var(--focus); background: color-mix(in srgb, var(--focus) 14%, transparent); }
+#pickHint { top: 12px; left: 50%; transform: translateX(-50%); padding: 7px 14px; pointer-events: none; }
 #map { left: 12px; bottom: 16px; width: 190px; padding: 5px; }
 #map canvas { display: block; width: 100%; height: 120px; border-radius: 6px; background: var(--canvas); cursor: pointer; touch-action: none; }
 #map button { width: 100%; margin-top: 4px; padding: 2px; font-size: 12px; }
@@ -111,6 +119,7 @@ button:disabled { opacity: .4; cursor: default; }
     <button id="redo" title="Redo (Ctrl+Y)">Redo</button>
     <button id="history" aria-expanded="false">History</button>
     <button id="del" title="Move this board to Recently deleted" hidden>Delete board</button>
+    <button id="export" aria-expanded="false">Export</button>
     <button id="mapBtn" aria-pressed="true" title="Show or hide the overview map">Map</button>
     <button class="zoom" id="zout" title="Zoom out" aria-label="Zoom out">−</button>
     <button class="zoom" id="zfit" title="Reset the view">100%</button>
@@ -127,6 +136,22 @@ button:disabled { opacity: .4; cursor: default; }
     </div>
     <div id="map"><canvas aria-hidden="true" title="Click or drag to move around the board"></canvas><button id="fitAll">Show whole board</button></div>
     <div id="banner" hidden><span></span><button id="restore" class="primary">Restore this version</button><button id="closePrev">Back to now</button></div>
+    <form id="exp" aria-label="Export" hidden>
+      <h2>Export</h2>
+      <fieldset><legend>What</legend>
+        <label><input type="radio" name="scope" value="all" checked>Whole board</label>
+        <label><input type="radio" name="scope" value="part">Part of the board</label>
+        <label id="withDiary"><input type="checkbox" name="diary" checked>Include the diary</label>
+      </fieldset>
+      <fieldset><legend>File type</legend>
+        <label><input type="radio" name="type" value="pdf" checked>PDF <small>one page, as a picture</small></label>
+        <label><input type="radio" name="type" value="md">Markdown (.md) <small>text only</small></label>
+        <label><input type="radio" name="type" value="png">PNG <small>sharpest</small></label>
+        <label><input type="radio" name="type" value="jpg">JPG <small>smaller file</small></label>
+      </fieldset>
+      <div class="row"><button class="primary">Export</button><button type="button" id="expClose">Close</button></div>
+    </form>
+    <div id="pick" hidden><i hidden></i><span id="pickHint">Drag a box over the cards to export. Press Esc to cancel.</span></div>
     <aside id="hist" aria-label="Version history" hidden>
       <h2>History</h2><p>Select a version to preview it.</p><ol></ol>
     </aside>
@@ -470,7 +495,7 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawMap);
 
 const V = $("#view");
 V.addEventListener("pointerdown", ev => {
-  if (ev.button > 1 || ev.target.closest("#add,#hist,#banner,#map")) return;
+  if (ev.button > 1 || ev.target.closest("#add,#hist,#banner,#map,#exp,#pick")) return;
   const ce = ev.target.closest(".card"), v = view(), sx = ev.clientX, sy = ev.clientY;
   if (ce && ev.button === 0) {
     select(ce.dataset.id);
@@ -507,11 +532,123 @@ V.addEventListener("wheel", ev => {
   ev.target.closest("#map") ? zoom(k) : zoom(k, ev.clientX - r.left, ev.clientY - r.top);
 }, { passive: false });
 const at = ev => { const r = V.getBoundingClientRect(), v = view(); return { x: Math.round((ev.clientX - r.left - v.x) / v.z), y: Math.round((ev.clientY - r.top - v.y) / v.z) }; };
-V.addEventListener("dblclick", ev => { if (!ev.target.closest(".card,#add,#hist,#banner,#map")) add("note", {}, at(ev)); });
+V.addEventListener("dblclick", ev => { if (!ev.target.closest(".card,#add,#hist,#banner,#map,#exp,#pick")) add("note", {}, at(ev)); });
 V.addEventListener("dragover", ev => ev.preventDefault());
 V.addEventListener("drop", ev => { ev.preventDefault(); const f = [...ev.dataTransfer.files].find(k => k.type.startsWith("image/")); if (f) addImage(f, at(ev)); });
 V.addEventListener("focusin", ev => { const c = ev.target.closest(".card"); if (c) select(c.dataset.id); });
 V.addEventListener("scroll", () => { V.scrollTop = V.scrollLeft = 0; });
+
+/* ---------- Export ---------- */
+const shownCards = () => preview === null ? board().cards : JSON.parse(board().history[preview].s).cards;
+const shownTitle = () => board().date || preview === null ? boardName(board()) : JSON.parse(board().history[preview].s).title || "Untitled board";
+function showExport(on) {
+  $("#exp").hidden = !on; $("#export").setAttribute("aria-expanded", on);
+  if (on) { $("#withDiary").hidden = !shownCards().some(c => c.type === "diary"); $("#exp [name=scope]:checked").focus(); }
+}
+$("#export").onclick = () => showExport($("#exp").hidden); $("#expClose").onclick = () => showExport(false);
+$("#exp").onsubmit = ev => {
+  ev.preventDefault(); const f = new FormData(ev.target), type = f.get("type"), diary = f.has("diary");
+  showExport(false); flush();
+  if (f.get("scope") === "all") exportCards(type, diary, null);
+  else startPick(area => exportCards(type, diary, area));
+};
+let onPick = null;
+function startPick(fn) { onPick = fn; $("#pick").hidden = false; }
+function endPick() { onPick = null; $("#pick").hidden = true; $("#pick i").hidden = true; $("#pick").onpointermove = $("#pick").onpointerup = null; }
+$("#pick").onpointerdown = ev => {
+  if (ev.button) return;
+  const p = $("#pick"), i = $("#pick i"), a = at(ev), r = p.getBoundingClientRect(), x0 = ev.clientX - r.left, y0 = ev.clientY - r.top;
+  p.setPointerCapture(ev.pointerId);
+  p.onpointermove = m => {
+    const x = m.clientX - r.left, y = m.clientY - r.top; i.hidden = false;
+    i.style.cssText = `left:${Math.min(x, x0)}px;top:${Math.min(y, y0)}px;width:${Math.abs(x - x0)}px;height:${Math.abs(y - y0)}px`;
+  };
+  p.onpointerup = m => {
+    const b = at(m), fn = onPick; if (Math.hypot(m.clientX - ev.clientX, m.clientY - ev.clientY) < 6) return void (p.onpointermove = p.onpointerup = null);
+    endPick(); fn({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) });
+  };
+  p.onpointercancel = endPick;
+};
+async function exportCards(type, diary, area) {
+  const picked = boxes().filter(b => (diary || !b.e.matches(".diary")) &&
+    (!area || (b.x < area.x + area.w && b.x + b.w > area.x && b.y < area.y + area.h && b.y + b.h > area.y)));
+  if (!picked.length) return say("No cards there to export");
+  say("Exporting…");
+  try {
+    let blob, note = "";
+    if (type === "md") {
+      const ids = new Set(picked.map(b => b.e.dataset.id));
+      blob = new Blob([toMarkdown(shownCards().filter(c => ids.has(c.id)))], { type: "text/markdown" });
+    } else {
+      const { canvas, scale } = await toCanvas(picked), mime = type === "png" ? "image/png" : "image/jpeg";
+      blob = await new Promise(ok => canvas.toBlob(ok, mime, .92)); if (!blob) throw new Error("no image");
+      if (type === "pdf") blob = toPdf(new Uint8Array(await blob.arrayBuffer()), canvas.width, canvas.height, .75 / scale);
+      if (scale < 1) note = " at reduced size, because the board is very large";
+    }
+    const name = (board().date ? "Workboard " + board().date : shownTitle().replace(/[<>:"/\\|?*\x00-\x1f]/g, " ").trim().replace(/[. ]+$/, "").slice(0, 80) || "Board") + (area ? " (part)" : "") + "." + type;
+    const url = URL.createObjectURL(blob); el("a", { href: url, download: name }).click(); setTimeout(() => URL.revokeObjectURL(url), 30000);
+    say(`Exported "${name}"${note}`);
+  } catch (err) { console.error(err); say("The export failed. Try another file type."); $("#status").classList.add("bad"); }
+}
+function toMarkdown(cards) {
+  const b = board(), title = shownTitle(), nest = s => s.replace(/\n/g, "\n  "), out = [`---\ntitle: ${JSON.stringify(title)}${b.date ? "\ndate: " + b.date : ""}\n---`, "# " + title];
+  // Top to bottom, then left to right. Cards that start at about the same height count as one row.
+  const add = (head, text) => { if (text.trim()) out.push(head, text); };   // skips empty cards
+  for (const c of [...cards].sort((p, q) => Math.round(p.y / 60) - Math.round(q.y / 60) || p.x - q.x)) {
+    if (c.type === "log") add("## Work log", c.items.map(i => `- **${i.time}** ${nest(i.text)}`).join("\n"));
+    else if (c.type === "tasks") add("## " + (c.title || "To-do list"), c.items.map(i => `- [${i.done ? "x" : " "}] ${nest(i.text)}`).join("\n"));
+    else if (c.type === "diary") add("## Diary", c.text);
+    else if (c.type === "note") add("## Note", c.text);
+    else if (c.type === "image") add("## Image", c.text ? `*Picture not included: ${c.text}*` : "*Picture not included*");
+    else if (c.type === "link") add("## Link", safeUrl(c.url) ? `<${safeUrl(c.url)}>` : c.url);
+    else if (c.type === "board") add("## Board", boardName(state.boards[c.target]));
+  }
+  return out.join("\n\n") + "\n";
+}
+// Draws a clean copy of the cards, always in light colours, without buttons or entry boxes.
+async function toCanvas(picked) {
+  const a = around(picked), m = 32, W = Math.ceil(a.w + 2 * m), H = Math.ceil(a.h + 2 * m);
+  const scale = Math.min(2, 12000 / Math.max(W, H), Math.sqrt(60e6 / (W * H)));
+  const css = $("style").textContent, light = css.match(/:root \{([\s\S]*?)\}/)[1].replace(/\s+/g, " ").replace("light dark", "light");
+  const page = el("div"); page.style.cssText = light + `position:relative;width:${W}px;height:${H}px;background:var(--canvas);color:var(--text);font:14px/1.5 "Segoe UI",system-ui,sans-serif`;
+  page.append(el("style", { textContent: css }));
+  const clean = s => (s.toWellFormed?.() ?? s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g, "");
+  for (const b of picked) {
+    const c = b.e.cloneNode(true), was = [...b.e.querySelectorAll("textarea,input")], now = [...c.querySelectorAll("textarea,input")];
+    c.classList.remove("sel"); c.style.left = b.x - a.x + m + "px"; c.style.top = b.y - a.y + m + "px"; c.style.zIndex = "";
+    now.forEach((n, i) => {
+      const o = was[i], t = clean(o.value);
+      if (o.type === "checkbox") return o.checked ? n.setAttribute("checked", "") : n.removeAttribute("checked");
+      if (o.matches(".name")) return n.replaceWith(el("span", { className: "name", textContent: t || "To-do list" }));
+      if (o.matches(".quick") && !b.e.matches(".link") || !t) return n.remove();
+      const d = el("div", { className: o.matches(".quick") ? "" : o.className, textContent: t });
+      d.style.cssText = "width:100%;min-width:0;white-space:pre-wrap;overflow-wrap:break-word"; n.replaceWith(d);
+    });
+    c.querySelectorAll(".x,.grip,a").forEach(n => n.remove());
+    c.querySelectorAll(".open").forEach(n => n.replaceWith(el("div", { textContent: clean(n.textContent.replace(/^Open /, "").replace(/^Restore /, "")) })));
+    page.append(c);
+  }
+  const w = Math.round(W * scale), h = Math.round(H * scale);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${W} ${H}"><foreignObject width="${W}" height="${H}">${new XMLSerializer().serializeToString(page)}</foreignObject></svg>`;
+  const img = new Image(); await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error("drawing failed")); img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); });
+  const canvas = el("canvas", { width: w, height: h }); canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+  return { canvas, scale };
+}
+// A minimal one-page PDF that holds the picture. The page is as large as the exported area.
+function toPdf(jpeg, w, h, pt) {
+  const k = Math.min(pt, 14000 / Math.max(w, h)), W = (w * k).toFixed(2), H = (h * k).toFixed(2), draw = `q ${W} 0 0 ${H} 0 0 cm /I Do Q`;
+  const parts = [], at = [], enc = new TextEncoder(); let size = 0;
+  const put = p => { const u = typeof p === "string" ? enc.encode(p) : p; parts.push(u); size += u.length; };
+  const obj = (n, ...body) => { at[n] = size; put(`${n} 0 obj\n`); body.forEach(put); put("\nendobj\n"); };
+  put("%PDF-1.4\n"); put(new Uint8Array([37, 226, 227, 207, 211, 10]));
+  obj(1, "<< /Type /Catalog /Pages 2 0 R >>"); obj(2, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+  obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Contents 4 0 R /Resources << /XObject << /I 5 0 R >> >> >>`);
+  obj(4, `<< /Length ${draw.length} >>\nstream\n${draw}\nendstream`);
+  obj(5, `<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`, jpeg, "\nendstream");
+  const xref = size;
+  put(`xref\n0 6\n0000000000 65535 f \n${at.slice(1).map(o => String(o).padStart(10, "0") + " 00000 n \n").join("")}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts, { type: "application/pdf" });
+}
 
 /* ---------- Buttons and keys ---------- */
 $("#prev").onclick = () => shiftDay(-1); $("#next").onclick = () => shiftDay(1);
@@ -536,6 +673,8 @@ addEventListener("keydown", ev => {
     if (ev.target.matches?.(".quick") && ev.target.value && !ev.target.closest(".link")) return;   // unsent text: normal text undo
     ev.preventDefault(); return k === "y" || ev.shiftKey ? redo() : undo();
   }
+  if (ev.key === "Escape" && !$("#pick").hidden) return endPick();
+  if (ev.key === "Escape" && !$("#exp").hidden) return showExport(false);
   if (ev.key === "Escape") { if (preview !== null) { preview = null; render(); } else document.activeElement?.blur(); return; }
   if (mod || ev.altKey || editing(ev.target) || preview !== null) return;
   if (k === "n") { ev.preventDefault(); add("note"); }
