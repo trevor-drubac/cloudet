@@ -7,9 +7,9 @@ status: draft
 
 # Workboard Roadmap
 
-Workboard is a light, local desktop app for keeping track of the day on a visual board. This is the order in which it gets built. There are no dates: a milestone is finished when its "Done when" line is true.
+Workboard is a light, local app for Windows, Linux and Android, for keeping track of the day on a visual board. This is the order in which it gets built. There are no dates: a milestone is finished when its "Done when" line is true.
 
-**Now:** Milestone 0. No code has been written yet.
+**Now:** Milestone 0. A clickable browser prototype exists; the app itself hasn't been started.
 
 | Milestone | Result |
 | --------- | ------ |
@@ -17,11 +17,12 @@ Workboard is a light, local desktop app for keeping track of the day on a visual
 | 1. Today's board (v0.1) | Daily and project boards, saved locally, with full history |
 | 2. Sync and privacy (v0.2) | Network share sync and optional diary encryption |
 | 3. Looking back (v0.3) | Calendar, search and tags |
-| 4. Public release (v1.0) | Installers and a stable file format |
+| 4. Android (v0.4) | The same boards on a phone or tablet |
+| 5. Public release (v1.0) | Installers and a stable file format |
 
 ## Resource targets
 
-Goals to measure on every release, not results. "Large board" means 500 cards.
+Goals to measure on every release, not results. They are for Windows and Linux; Android targets follow after the first test on a real device. "Large board" means 500 cards.
 
 | Measure | Target |
 | ------- | ------ |
@@ -35,11 +36,13 @@ Goals to measure on every release, not results. "Large board" means 500 cards.
 
 - [ ] Clickable prototype of today's board, to agree on how it should feel
 - [ ] Bare app window, measured against the resource targets
-- [ ] Change the tech stack now if the memory target is out of reach
-- [ ] Write down the file format, with history, sync and encryption in mind
+- [ ] The same bare app on Linux and on a real Android device
+- [ ] Try the board with touch: drag, pinch to zoom, and typing on a small screen
+- [ ] If the memory target is out of reach or Android doesn't work well, build the same small board with all-Rust screens (Slint first) and compare memory, typing and touch before choosing
+- [ ] Write down the file format, with history, sync, encryption and Android in mind
 - [ ] Create a separate `workboard` code repository with a license
 
-**Done when:** the prototype feels right and the bare app is well inside the targets.
+**Done when:** the prototype feels right and the bare app is well inside the targets and opens on all three platforms.
 
 ## Milestone 1: Today's board (v0.1)
 
@@ -53,13 +56,14 @@ Goals to measure on every release, not results. "Large board" means 500 cards.
 - [ ] Zoom with the mouse wheel, and an overview map
 - [ ] Delete boards, and restore them from a "Recently deleted" list
 - [ ] Export a whole board or part of it as PDF, Markdown, PNG or JPG
-- [ ] Test saving, restoring and hand-edited files
+- [ ] Test saving, restoring and hand-edited files on Windows and Linux
 
 **Done when:** you have used it every day for two weeks, lost nothing, and restored an old version successfully.
 
 ## Milestone 2: Sync and privacy (v0.2)
 
 - [ ] Choose a network folder and sync in both directions
+- [ ] Keep the sync code separate from how the share is reached, so Android can use it too
 - [ ] Keep working when the share is offline, then catch up
 - [ ] Keep both versions when two computers changed the same card
 - [ ] Choose whether the diary is synced
@@ -80,10 +84,21 @@ Goals to measure on every release, not results. "Large board" means 500 cards.
 
 **Done when:** you can answer "when did I last work on this, and what did I do?" in a few seconds.
 
-## Milestone 4: Public release (v1.0)
+## Milestone 4: Android (v0.4)
+
+- [ ] Touch controls, and a layout for small screens that still shows the board
+- [ ] Keep the workspace in the app's own storage, with export to a folder you pick
+- [ ] Connect to the network share from inside the app, with the login stored securely
+- [ ] Sync while the app is open, with nothing running in the background
+- [ ] Unlock an encrypted diary on the phone
+- [ ] Test on at least one phone and one tablet
+
+**Done when:** you can add to today's board on your phone, and it appears on your computer after a sync.
+
+## Milestone 5: Public release (v1.0)
 
 - [ ] Freeze the file format, and migrate older workspaces automatically
-- [ ] Installers for Windows, macOS and Linux
+- [ ] Installers for Windows and Linux, and an Android package
 - [ ] Accessibility check: screen readers, keyboard focus and contrast
 - [ ] User guide, plus `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` and `SECURITY.md`
 
@@ -91,6 +106,7 @@ Goals to measure on every release, not results. "Large board" means 500 cards.
 
 ## Later
 
+- macOS version
 - Weekly summary of the work log
 - Drawing on boards
 - Board templates
@@ -98,6 +114,8 @@ Goals to measure on every release, not results. "Large board" means 500 cards.
 
 ## Decided
 
+- **Rust with web screens for now** (2026-12-29). Tauri, with plain HTML, CSS and JavaScript and no Node.js or Svelte. All-Rust screens are the fallback. Files, history and sync stay in separate Rust code, so they can be kept if the screens change.
+- **Runs on Windows, Linux and Android** (2026-12-29). Built for computers first, with Android checked early.
 - **Light, simple and fully local** (2026-12-29). A feature that breaks the resource targets doesn't ship.
 - **Visual boards** (2026-12-29). Cards are placed freely, and each day has its own board.
 - **Any change can be reverted** (2026-12-29). History is part of v0.1.
@@ -109,8 +127,9 @@ Goals to measure on every release, not results. "Large board" means 500 cards.
 
 | Question | Working assumption | Decide by |
 | -------- | ------------------ | --------- |
-| Tech stack | Tauri, Svelte and TypeScript, if it meets the memory target | End of Milestone 0 |
+| Keep web screens, or switch to all-Rust | Keep web screens, if they meet the memory target and work on Android | End of Milestone 0 |
 | Encryption method | The open `age` format through an existing, maintained library, never home-made cryptography | Before the file format is written |
+| Reaching the share from Android | A network share (SMB) client built into the app | Before sync is built |
 | History clean-up | Keep everything until the user cleans up | End of Milestone 1 |
 | License | MIT | Before the code repository is public |
 | Name | "Workboard" as a working title | v1.0 |

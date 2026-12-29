@@ -1,10 +1,10 @@
 # Workboard
 
-**A light, open-source desktop app for keeping track of your day on a visual board: tech work log, tasks and personal diary in one place.**
+**A light, open-source app for Windows, Linux and Android, for keeping track of your day on a visual board: tech work log, tasks and personal diary in one place.**
 
-Open Workboard and you see today's board. Drop notes, to-do lists, images and links anywhere on it, log what you worked on, and write a few lines about your day. Everything stays on your own computer, and you can go back to any earlier version.
+Open Workboard and you see today's board. Drop notes, to-do lists, images and links anywhere on it, log what you worked on, and write a few lines about your day. Everything stays on your own devices, and you can go back to any earlier version.
 
-> **Status:** planning. No code has been written yet, so everything below describes the intended app. Feedback is welcome.
+> **Status:** planning. There is a [clickable prototype](prototype/index.html), but the app itself hasn't been started, so everything below describes the intended app. Feedback is welcome.
 
 ---
 
@@ -22,7 +22,7 @@ Open Workboard and you see today's board. Drop notes, to-do lists, images and li
 - **Free layout.** Drag cards anywhere, group them in columns, and connect them with arrows.
 - **Simple cards.** Notes, to-do lists, images, links, files and code snippets.
 - **Version history.** Restore a card or a whole board to an earlier version.
-- **Sync to a network share.** Optionally keep a copy on a NAS or shared folder, and use it from more than one computer.
+- **Sync to a network share.** Optionally keep a copy on a NAS or shared folder, and use it from more than one computer or phone.
 - **Export.** Save a whole board or part of it as PDF, Markdown, PNG or JPG, with or without the diary.
 - **Optional diary encryption.** Lock your diary with a password. Off by default, and work stays in plain files either way.
 
@@ -43,6 +43,7 @@ History protects you from mistakes, not from a failed disk. Keep a backup as wel
 You always work on the local copy, so Workboard stays fast and keeps working when the share is offline. When the share is available, changes are copied in both directions.
 
 - **No server needed.** Any folder your computer can open works, such as `\\nas\workboard`.
+- **On Android,** the app has to connect to the share itself, so you enter its address and login once. It syncs while the app is open.
 - **No silent overwrites.** If the same card was changed on two computers, both versions are kept and you choose.
 - **History comes along,** so a deletion that syncs by mistake can still be restored.
 - **Your choice of what to sync.** You can leave the diary out. An encrypted diary stays encrypted on the share.
@@ -51,7 +52,7 @@ Anyone with access to the share can read what isn't encrypted.
 
 ## How your data is stored
 
-A workspace is an ordinary folder. Text is Markdown, and layout is kept separately in JSON:
+A workspace is an ordinary folder. On Android it sits in the app's own storage, which other apps can't open, so you export or sync to get at the files. Text is Markdown, and layout is kept separately in JSON:
 
 ```
 my-workspace/
@@ -91,48 +92,30 @@ Encryption is optional and covers the diary only. When you turn it on:
 
 ### Tech stack
 
-- **Shell:** [Tauri](https://tauri.app/) (Rust), which keeps the app small and fast
-- **UI:** TypeScript + [Svelte](https://svelte.dev/), which adds little code to the app
-- **Build tooling:** Vite
-- **Tests:** Vitest (UI), `cargo test` (Rust core)
+This is the choice for now. If the first test app uses too much memory or works poorly on Android, the fallback is to write the screens in Rust too (see the [roadmap](Workboard%20Roadmap.md)).
+
+- **Shell:** [Tauri](https://tauri.app/) 2 (Rust), for Windows, Linux and Android
+- **UI:** plain HTML, CSS and JavaScript, with no Node.js or build step
+- **Tests:** `cargo test` for the Rust core; UI testing is still to be chosen
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) 20 or later
-- [Rust](https://www.rust-lang.org/tools/install), stable toolchain
-- Platform dependencies for Tauri:
-  - **Windows:** Microsoft C++ Build Tools and WebView2 (included with Windows 11)
-  - **macOS:** Xcode Command Line Tools
-  - **Linux:** `webkit2gtk`, `libappindicator` and build essentials (see the [Tauri prerequisites guide](https://tauri.app/start/prerequisites/))
+Only needed to build Workboard, not to use it. See the [Tauri prerequisites guide](https://tauri.app/start/prerequisites/) for details.
 
-### Getting started
+- **All platforms:** [Rust](https://www.rust-lang.org/tools/install), stable toolchain
+- **Windows:** Microsoft C++ Build Tools and WebView2 (included with Windows 11)
+- **Linux:** WebKitGTK and build essentials
+- **Android:** Android Studio with the Android SDK and NDK
 
-```bash
-git clone https://github.com/<your-org>/workboard.git
-cd workboard
-npm install
-npm run tauri dev
-```
-
-### Common scripts
-
-| Command | What it does |
-| ------- | ------------ |
-| `npm run tauri dev` | Run the app with hot reload |
-| `npm run tauri build` | Build release installers for your platform |
-| `npm test` | Run the UI tests |
-| `cargo test --manifest-path src-tauri/Cargo.toml` | Run the Rust tests |
-| `npm run lint` | Lint and type-check |
-| `npm run format` | Format the code |
+Build instructions follow once there is an app to build.
 
 ### Project layout
 
 ```
 workboard/
-├── src/            # Svelte UI (components, state, views)
-├── src-tauri/      # Rust backend: files, history, sync
-├── docs/           # User and developer documentation
-└── tests/          # End-to-end tests
+├── ui/             # HTML, CSS and JavaScript
+├── src-tauri/      # Rust core: files, history, sync
+└── docs/           # User and developer documentation
 ```
 
 ---
@@ -170,4 +153,4 @@ Workboard is released under the [MIT License](LICENSE).
 
 ## Acknowledgements
 
-Built with [Tauri](https://tauri.app/), [Svelte](https://svelte.dev/) and the many open-source libraries listed in `package.json` and `Cargo.toml`.
+Built with [Tauri](https://tauri.app/) and the open-source libraries listed in `Cargo.toml`.
