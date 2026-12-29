@@ -79,7 +79,7 @@ button:disabled { opacity: .4; cursor: default; }
 .card:hover .grip::after, .card.sel .grip::after { opacity: .7; }
 .preview .card { pointer-events: none; }
 
-#add, #hist, #banner { position: absolute; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); cursor: default; }
+#add, #hist, #banner, #map { position: absolute; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); cursor: default; }
 #add { bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; padding: 4px; white-space: nowrap; }
 #hist { right: 12px; top: 12px; bottom: 12px; width: 270px; display: flex; flex-direction: column; padding: 10px; }
 #hist h2 { font-size: 15px; margin: 0 4px 2px; } #hist p { margin: 0 4px 8px; color: var(--muted); font-size: 13px; }
@@ -88,10 +88,14 @@ button:disabled { opacity: .4; cursor: default; }
 #hist li button[aria-pressed=true] { background: var(--hover); font-weight: 600; }
 #hist time { color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 400; }
 #banner { top: 12px; left: 12px; padding: 7px 8px 7px 14px; display: flex; gap: 8px; align-items: center; }
+#map { left: 12px; bottom: 16px; width: 190px; padding: 5px; }
+#map canvas { display: block; width: 100%; height: 120px; border-radius: 6px; background: var(--canvas); cursor: pointer; touch-action: none; }
+#map button { width: 100%; margin-top: 4px; padding: 2px; font-size: 12px; }
+#mapBtn[aria-pressed=true] { background: var(--hover); }
 .primary { background: var(--focus); color: #fff; } .primary:hover:not(:disabled) { background: var(--focus); filter: brightness(1.1); }
 @media (prefers-color-scheme: dark) { .primary { color: #0d1a2b; } }
 [hidden] { display: none !important; }
-@media (max-width: 760px) { body { grid-template-columns: 1fr; } #side { display: none; } #status, .zoom { display: none; } }
+@media (max-width: 760px) { body { grid-template-columns: 1fr; } #side { display: none; } #status, .zoom, #map, #mapBtn { display: none; } }
 </style>
 </head>
 <body>
@@ -107,6 +111,7 @@ button:disabled { opacity: .4; cursor: default; }
     <button id="redo" title="Redo (Ctrl+Y)">Redo</button>
     <button id="history" aria-expanded="false">History</button>
     <button id="del" title="Move this board to Recently deleted" hidden>Delete board</button>
+    <button id="mapBtn" aria-pressed="true" title="Show or hide the overview map">Map</button>
     <button class="zoom" id="zout" title="Zoom out" aria-label="Zoom out">−</button>
     <button class="zoom" id="zfit" title="Reset the view">100%</button>
     <button class="zoom" id="zin" title="Zoom in" aria-label="Zoom in">+</button>
@@ -120,6 +125,7 @@ button:disabled { opacity: .4; cursor: default; }
       <button data-add="link">Link</button>
       <button data-add="board">Board</button>
     </div>
+    <div id="map"><canvas aria-hidden="true" title="Click or drag to move around the board"></canvas><button id="fitAll">Show whole board</button></div>
     <div id="banner" hidden><span></span><button id="restore" class="primary">Restore this version</button><button id="closePrev">Back to now</button></div>
     <aside id="hist" aria-label="Version history" hidden>
       <h2>History</h2><p>Select a version to preview it.</p><ol></ol>
@@ -191,7 +197,7 @@ function seed() {
   ]);
   today.cards.push(
     { id: uid(), type: "board", x: 758, y: 420, w: 340, target: "example" },
-    { id: uid(), type: "note", x: 758, y: 210, w: 340, text: "Drag cards by their top edge.\nDouble-click the board to add a note.\nPaste an image or a link.\n\nThen delete something and open History." });
+    { id: uid(), type: "note", x: 758, y: 210, w: 340, text: "Drag cards by their top edge.\nScroll to zoom, drag the background to move.\nDouble-click the board to add a note.\nPaste an image or a link.\n\nThen delete something and open History." });
   today.history = [{ t: Date.now(), label: "Created", s: snap(today) }];
 }
 function save() {
@@ -217,7 +223,7 @@ function addHistory(b, label, key, s) {
   if (b.history.length > 300) b.history.splice(1, 1);
   save(); drawFrame();
 }
-function typed(label, key) { pending = [label, key]; clearTimeout(timer); timer = setTimeout(flush, 700); }
+function typed(label, key) { drawMap(); pending = [label, key]; clearTimeout(timer); timer = setTimeout(flush, 700); }
 function flush() { clearTimeout(timer); if (pending) { const p = pending; pending = null; record(...p); } }
 function change(label, fn) { flush(); fn(); record(label); render(); }
 function load(b, s) { const d = JSON.parse(s); b.title = d.title; b.cards = d.cards; }
@@ -301,7 +307,7 @@ function render() {
   $("#board").replaceChildren(...cards.map(cardEl));
   $("#board").inert = preview !== null;
   document.querySelectorAll("#board textarea").forEach(grow);
-  drawFrame();
+  drawFrame(); drawMap();
 }
 const grow = t => { t.style.height = "0"; t.style.height = Math.max(t.scrollHeight, 21) + "px"; };
 function area(value, props, onText) {
@@ -405,16 +411,66 @@ function applyView() {
   const v = view(), g = 24 * v.z;
   $("#board").style.transform = `translate(${v.x}px,${v.y}px) scale(${v.z})`;
   $("#view").style.backgroundSize = `${g}px ${g}px`; $("#view").style.backgroundPosition = `${v.x}px ${v.y}px`;
-  $("#zfit").textContent = Math.round(v.z * 100) + "%";
+  $("#zfit").textContent = Math.round(v.z * 100) + "%"; drawMap();
 }
 function zoom(k, px, py) {
   const v = view(), r = $("#view").getBoundingClientRect(); px ??= r.width / 2; py ??= r.height / 2;
-  const z = Math.min(2, Math.max(.3, v.z * k));
+  const z = Math.min(2, Math.max(.1, v.z * k));
   v.x = px - (px - v.x) * z / v.z; v.y = py - (py - v.y) * z / v.z; v.z = z; applyView();
 }
+function showAll() {
+  const b = cardBounds(), r = $("#view").getBoundingClientRect(); if (!b) return void (views[cur] = { x: 0, y: 0, z: 1 }, applyView());
+  const z = Math.min(1, Math.max(.1, Math.min((r.width - 80) / b.w, (r.height - 150) / b.h)));
+  views[cur] = { z, x: (r.width - b.w * z) / 2 - b.x * z, y: Math.max(40, (r.height - 70 - b.h * z) / 2) - b.y * z }; applyView();
+}
+
+/* ---------- Overview map ---------- */
+const MAP = $("#map canvas"); let mapFrame = 0, mapScale = null, mapHeld = false;
+const boxes = () => [...document.querySelectorAll("#board > .card")].map(e => ({ x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight, e }));
+function around(list) {
+  if (!list.length) return null;
+  const x = Math.min(...list.map(b => b.x)), y = Math.min(...list.map(b => b.y));
+  return { x, y, w: Math.max(...list.map(b => b.x + b.w)) - x, h: Math.max(...list.map(b => b.y + b.h)) - y };
+}
+const cardBounds = () => around(boxes());
+const seen = () => { const v = view(), r = $("#view").getBoundingClientRect(); return { x: -v.x / v.z, y: -v.y / v.z, w: r.width / v.z, h: r.height / v.z }; };
+// Redraws at most once per frame, and only when something changed.
+function drawMap() { mapFrame ||= requestAnimationFrame(() => { mapFrame = 0; paintMap(); }); }
+function paintMap() {
+  const W = MAP.clientWidth, H = MAP.clientHeight, d = devicePixelRatio || 1; if (!W) return;
+  if (MAP.width !== Math.round(W * d) || MAP.height !== Math.round(H * d)) { MAP.width = Math.round(W * d); MAP.height = Math.round(H * d); }
+  const list = boxes(), s = seen();
+  if (!mapHeld || !mapScale) {            // keep the scale steady while the map is being dragged
+    const a = around([...list, s]), k = Math.min((W - 8) / a.w, (H - 8) / a.h);
+    mapScale = { k, x: (W - a.w * k) / 2 - a.x * k, y: (H - a.h * k) / 2 - a.y * k };
+  }
+  const { k, x, y } = mapScale, g = MAP.getContext("2d"), focus = getComputedStyle(document.documentElement).getPropertyValue("--focus");
+  g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
+  for (const b of list) { g.fillStyle = getComputedStyle(b.e).getPropertyValue("--c"); g.fillRect(x + b.x * k, y + b.y * k, Math.max(2, b.w * k), Math.max(2, b.h * k)); }
+  g.strokeStyle = g.fillStyle = focus; g.lineWidth = 1.5;
+  g.globalAlpha = .12; g.fillRect(x + s.x * k, y + s.y * k, s.w * k, s.h * k); g.globalAlpha = 1;
+  g.strokeRect(x + s.x * k, y + s.y * k, s.w * k, s.h * k);
+}
+MAP.onpointerdown = ev => {
+  if (ev.button || !mapScale) return;
+  const move = m => {
+    const q = MAP.getBoundingClientRect(), r = $("#view").getBoundingClientRect(), v = view();
+    v.x = r.width / 2 - (m.clientX - q.left - mapScale.x) / mapScale.k * v.z; v.y = r.height / 2 - (m.clientY - q.top - mapScale.y) / mapScale.k * v.z; applyView();
+  };
+  mapHeld = true; MAP.setPointerCapture(ev.pointerId); move(ev); MAP.onpointermove = move;
+  MAP.onpointerup = MAP.onpointercancel = () => { MAP.onpointermove = MAP.onpointerup = MAP.onpointercancel = null; mapHeld = false; drawMap(); };
+};
+function showMap(on) {
+  $("#map").hidden = !on; $("#mapBtn").setAttribute("aria-pressed", on); if (on) drawMap();
+  try { localStorage.setItem(KEY + "-map", on ? "1" : "0"); } catch {}
+}
+$("#mapBtn").onclick = () => showMap($("#map").hidden); $("#fitAll").onclick = showAll;
+new ResizeObserver(drawMap).observe($("#view"));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawMap);
+
 const V = $("#view");
 V.addEventListener("pointerdown", ev => {
-  if (ev.button > 1 || ev.target.closest("#add,#hist,#banner")) return;
+  if (ev.button > 1 || ev.target.closest("#add,#hist,#banner,#map")) return;
   const ce = ev.target.closest(".card"), v = view(), sx = ev.clientX, sy = ev.clientY;
   if (ce && ev.button === 0) {
     select(ce.dataset.id);
@@ -428,6 +484,7 @@ V.addEventListener("pointerdown", ev => {
       if (!moved && Math.hypot(dx, dy) < 3) return; moved = true;
       if (grip) { c.w = Math.round(Math.max(180, o.w + dx)); ce.style.width = c.w + "px"; ce.querySelectorAll("textarea").forEach(grow); }
       else { c.x = Math.round(o.x + dx); c.y = Math.round(o.y + dy); ce.style.left = c.x + "px"; ce.style.top = c.y + "px"; }
+      drawMap();
     };
     ce.onpointerup = ce.onpointercancel = () => {
       ce.onpointermove = ce.onpointerup = ce.onpointercancel = null; ce.style.zIndex = "";
@@ -443,12 +500,14 @@ V.addEventListener("pointerdown", ev => {
 V.addEventListener("wheel", ev => {
   if (ev.target.closest("#hist")) return;
   ev.preventDefault(); const v = view(), r = V.getBoundingClientRect();
-  if (ev.ctrlKey || ev.metaKey) return zoom(Math.exp(-ev.deltaY / 500), ev.clientX - r.left, ev.clientY - r.top);
-  const u = ev.deltaMode ? 30 : 1;
-  v.x -= (ev.shiftKey ? ev.deltaY : ev.deltaX) * u; v.y -= (ev.shiftKey ? 0 : ev.deltaY) * u; applyView();
+  const u = ev.deltaMode ? 33 : 1, dy = ev.deltaY * u;
+  if (ev.shiftKey) { v.x -= dy || ev.deltaX * u; return applyView(); }
+  // Touchpad pinches arrive as many tiny steps, so they need a stronger response.
+  const k = Math.exp(-Math.max(-150, Math.min(150, dy)) / (ev.ctrlKey && Math.abs(dy) < 50 ? 100 : 700));
+  ev.target.closest("#map") ? zoom(k) : zoom(k, ev.clientX - r.left, ev.clientY - r.top);
 }, { passive: false });
 const at = ev => { const r = V.getBoundingClientRect(), v = view(); return { x: Math.round((ev.clientX - r.left - v.x) / v.z), y: Math.round((ev.clientY - r.top - v.y) / v.z) }; };
-V.addEventListener("dblclick", ev => { if (!ev.target.closest(".card,#add,#hist,#banner")) add("note", {}, at(ev)); });
+V.addEventListener("dblclick", ev => { if (!ev.target.closest(".card,#add,#hist,#banner,#map")) add("note", {}, at(ev)); });
 V.addEventListener("dragover", ev => ev.preventDefault());
 V.addEventListener("drop", ev => { ev.preventDefault(); const f = [...ev.dataTransfer.files].find(k => k.type.startsWith("image/")); if (f) addImage(f, at(ev)); });
 V.addEventListener("focusin", ev => { const c = ev.target.closest(".card"); if (c) select(c.dataset.id); });
@@ -501,6 +560,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) flush
 // Two open tabs would overwrite each other, so the older one follows the newer.
 addEventListener("storage", ev => { if (ev.key === KEY && ev.newValue) { state = JSON.parse(ev.newValue); for (const k in session) delete session[k]; if (!state.boards[cur] || state.boards[cur].deleted) cur = ensureDay(iso(new Date())); pending = null; preview = null; render(); } });
 
+try { if (localStorage.getItem(KEY + "-map") === "0") showMap(false); } catch {}
 try { state = JSON.parse(localStorage.getItem(KEY)); } catch { state = null; }
 if (!state?.boards) { seed(); save(); }
 go(ensureDay(iso(new Date())));
