@@ -58,6 +58,7 @@ Run these in `10-projects/workboard/app/src-tauri`:
 | ------- | ------------ |
 | `cargo tauri dev` | Runs the app for development |
 | `cargo build --release` | Builds `target/release/workboard.exe` (first build about 6 minutes) |
+| `cargo build --profile quick` | Builds `target/quick/workboard.exe`, faster to rebuild after small changes |
 | `cargo clippy` | Checks the code |
 | `cargo clean` | Deletes the build output to free disk space |
 

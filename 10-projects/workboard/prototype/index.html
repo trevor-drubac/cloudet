@@ -11,14 +11,14 @@
   color-scheme: light dark;
   --canvas: #e9edf0; --dot: #c6ced4; --panel: #f8fafb; --card: #ffffff;
   --text: #1b2429; --muted: #5b6970; --line: #d3dadf; --hover: #e6ebee;
-  --focus: #1f6feb; --work: #1c6e8c; --task: #3c7a3f; --diary: #8a4b78; --plain: #66747c; --time: #9a5b13;
+  --focus: #1f6feb; --work: #1c6e8c; --task: #3c7a3f; --diary: #8a4b78; --plain: #66747c; --time: #9a5b13; --on: #ffffff;
   --shadow: 0 1px 2px rgb(20 35 45 / .12), 0 3px 10px rgb(20 35 45 / .07);
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --canvas: #161b1e; --dot: #2c353a; --panel: #1d2327; --card: #252c31;
     --text: #e6ebee; --muted: #9dabb2; --line: #39444a; --hover: #2f383d;
-    --focus: #6aa8ff; --work: #63b7d4; --task: #82c285; --diary: #d294bf; --plain: #a0afb7; --time: #e0a85c;
+    --focus: #6aa8ff; --work: #63b7d4; --task: #82c285; --diary: #d294bf; --plain: #a0afb7; --time: #e0a85c; --on: #0d1a2b;
     --shadow: 0 1px 3px rgb(0 0 0 / .4);
   }
 }
@@ -55,6 +55,12 @@ button:disabled { opacity: .4; cursor: default; }
 
 #view { position: relative; overflow: hidden; min-height: 0; touch-action: none; cursor: grab; background-image: radial-gradient(var(--dot) 1px, transparent 1px); }
 #view.panning { cursor: grabbing; }
+.card.idea { --c: var(--plain); border: 2px solid var(--c); border-radius: 18px; }
+.card.idea > header { display: none; position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); padding: 3px; gap: 0; white-space: nowrap; cursor: default; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); }
+.card.idea.sel > header { display: flex; } .card.idea.sel { z-index: 8; } .card.idea > header .x { font-size: 12px; }
+.card.idea .body { padding: 5px 12px; cursor: move; } .card.idea textarea { overflow-wrap: anywhere; } .card.idea:not(.root) textarea:not(:focus), .card.idea.root textarea:not(:focus) { cursor: move; }
+.card.idea.root { background: var(--c); --c: var(--focus); border-radius: 24px; } .card.idea.root :is(textarea, .body div) { color: var(--on); font-weight: 600; } .card.idea.root textarea::placeholder { color: var(--on); opacity: .75; }
+.card.idea::after { display: none; } .card.idea.drop { outline: 3px solid var(--focus); outline-offset: 3px; }
 /* Dragging must not select text; the fields you type in still allow it. */
 #view, #bar, #side { -webkit-user-select: none; user-select: none; }
 #view :is(input, textarea), #title, .rename { -webkit-user-select: text; user-select: text; }
@@ -101,7 +107,17 @@ input.big:not(:read-only):hover { background: var(--hover); }
 
 #ring { top: 12px; left: 50%; transform: translateX(-50%); z-index: 15; padding: 8px 8px 8px 14px; border-color: var(--time) !important; }
 #ring div { display: flex; gap: 8px; align-items: center; white-space: nowrap; } #ring span { flex: 1; max-width: 340px; overflow: hidden; text-overflow: ellipsis; }
-#add, #hist, #banner, #map, #exp, #pickHint, #ring { position: absolute; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); cursor: default; }
+.links { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+.links .line { fill: none; stroke: var(--plain); stroke-width: 2; } .links .tip { fill: var(--plain); }
+.links .hit { fill: none; stroke: transparent; stroke-width: 16; pointer-events: stroke; cursor: pointer; outline: none; }
+.links .hit:hover ~ .line, .links .on .line { stroke: var(--focus); } .links .hit:hover ~ .tip, .links .on .tip { fill: var(--focus); }
+.links text { fill: var(--text); font-size: 13px; text-anchor: middle; dominant-baseline: middle; paint-order: stroke; stroke: var(--canvas); stroke-width: 6px; stroke-linejoin: round; }
+.links .draft .line { stroke: var(--focus); stroke-dasharray: 6 5; }
+.linking .card, .linking .card * { cursor: crosshair !important; } .linking .card:hover, .linking .card:focus { outline: 2px solid var(--focus); outline-offset: 2px; }
+#linkHint { top: 12px; left: 50%; transform: translateX(-50%); z-index: 14; padding: 5px 5px 5px 14px; display: flex; gap: 8px; align-items: center; white-space: nowrap; }
+#linkTool { z-index: 11; padding: 4px; display: flex; gap: 2px; transform: translate(-50%, -100%); white-space: nowrap; }
+#linkTool input { width: 130px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); }
+#add, #hist, #banner, #map, #exp, #pickHint, #ring, #linkHint, #linkTool { position: absolute; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); cursor: default; }
 #add { bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; padding: 4px; white-space: nowrap; }
 #hist { right: 12px; top: 12px; bottom: 12px; width: 270px; display: flex; flex-direction: column; padding: 10px; }
 #hist h2 { font-size: 15px; margin: 0 4px 2px; } #hist p { margin: 0 4px 8px; color: var(--muted); font-size: 13px; }
@@ -125,7 +141,7 @@ input.big:not(:read-only):hover { background: var(--hover); }
 .primary { background: var(--focus); color: #fff; } .primary:hover:not(:disabled) { background: var(--focus); filter: brightness(1.1); }
 @media (prefers-color-scheme: dark) { .primary { color: #0d1a2b; } }
 [hidden] { display: none !important; }
-@media (max-width: 1160px) { #map { bottom: 72px; } }
+@media (max-width: 1420px) { #map { bottom: 72px; } }
 @media (max-width: 760px) { body { grid-template-columns: 1fr; } #side { display: none; } #status, .zoom, #map, #mapBtn { display: none; } }
 </style>
 </head>
@@ -158,7 +174,11 @@ input.big:not(:read-only):hover { background: var(--hover); }
       <button data-add="timer">Timer</button>
       <button data-add="stopwatch">Stopwatch</button>
       <button data-add="board">Board</button>
+      <button data-add="idea" title="Start a mind map">Mind map</button>
+      <button data-add="connect" title="Draw a line between two cards">Connect</button>
     </div>
+    <div id="linkHint" role="status" hidden><span></span><button>Cancel</button></div>
+    <div id="linkTool" role="group" aria-label="Connection" hidden><input placeholder="Add a label" aria-label="Connection label"><button id="linkArrow"></button><button id="linkDel">Delete</button></div>
     <div id="ring" role="alert" hidden></div>
     <div id="map"><canvas aria-hidden="true" title="Click or drag to move around the board"></canvas><button id="fitAll">Show whole board</button></div>
     <div id="banner" hidden><span></span><button id="restore" class="primary">Restore this version</button><button id="closePrev">Back to now</button></div>
@@ -196,7 +216,7 @@ const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())
 const clock = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const fromIso = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
 const dayId = date => "day-" + date;
-const NAMES = { log: "Work log", tasks: "To-do list", diary: "Diary", note: "Note", image: "Image", link: "Link", board: "Board", timer: "Timer", stopwatch: "Stopwatch" };
+const NAMES = { log: "Work log", tasks: "To-do list", diary: "Diary", note: "Note", image: "Image", link: "Link", board: "Board", timer: "Timer", stopwatch: "Stopwatch", idea: "Idea" };
 
 function el(tag, props = {}, ...kids) {
   const e = document.createElement(tag);
@@ -210,7 +230,7 @@ let state, cur, sel = null, preview = null, saveFailed = false;
 const session = {};                       // undo and redo, per board
 const views = {};                         // scroll position and zoom, per board
 
-const snap = b => JSON.stringify({ title: b.title, cards: b.cards });
+const snap = b => JSON.stringify({ title: b.title, cards: b.cards, links: b.links?.length ? b.links : undefined });
 const board = () => state.boards[cur];
 const ses = (id = cur) => session[id] ??= { undo: [], redo: [], last: snap(state.boards[id]) };
 
@@ -278,7 +298,7 @@ function addHistory(b, label, key, s) {
 function typed(label, key) { drawMap(); pending = [label, key]; clearTimeout(timer); timer = setTimeout(flush, 700); }
 function flush() { clearTimeout(timer); if (pending) { const p = pending; pending = null; record(...p); } }
 function change(label, fn) { flush(); fn(); record(label); render(); }
-function load(b, s) { const d = JSON.parse(s); b.title = d.title; b.cards = d.cards; }
+function load(b, s) { const d = JSON.parse(s); b.title = d.title; b.cards = d.cards; b.links = d.links; }
 function step(from, to, label) {
   flush();
   const s = ses(); if (!s[from].length || preview !== null) return;
@@ -291,7 +311,7 @@ const redo = () => step("redo", "undo", "Redid a change");
 /* ---------- Navigation ---------- */
 function go(id) {
   flush(); if (state.boards[id].closed) { delete state.boards[id].closed; save(); }
-  cur = id; sel = null; preview = null; ses(); render(); applyView();
+  cur = id; sel = null; preview = null; endLink(); selectLink(null); ses(); render(); applyView();
 }
 function shiftDay(n) {
   const d = board().date ? fromIso(board().date) : new Date();
@@ -404,7 +424,7 @@ const when = t => { const d = new Date(t); return (iso(d) === iso(new Date()) ? 
 
 function render() {
   const cards = preview === null ? board().cards : JSON.parse(board().history[preview].s).cards;
-  clocks.length = 0; $("#board").replaceChildren(...cards.map(cardEl));
+  drawn = cards; clocks.length = 0; $("#board").replaceChildren(LINKS, ...cards.map(cardEl));
   clocks.forEach(f => f());                // fill in the clocks first, so that they have their real height
   for (const c of cards) if (isClock(c)) fitText($(`[data-id="${c.id}"]`), c);
   $("#board").inert = preview !== null;
@@ -428,7 +448,7 @@ function cardEl(c) {
   const e = el("section", { className: `card ${c.type}${c.id === sel ? " sel" : ""}`, tabIndex: 0 });
   e.dataset.id = c.id; e.setAttribute("aria-label", NAMES[c.type]);
   e.style.cssText = `left:${c.x}px;top:${c.y}px;width:${c.w}px;min-height:${c.h || 0}px;--f:${c.f || 14}px`;
-  let name = el("span", { className: "name", textContent: NAMES[c.type] }), extra = [];
+  let name = c.type === "idea" ? "" : el("span", { className: "name", textContent: NAMES[c.type] }), extra = [];
   const body = el("div", { className: "body" });
   const x = (label, fn) => el("button", { className: "x", textContent: "×", title: label, ariaLabel: label, onclick: fn });
 
@@ -476,12 +496,15 @@ function cardEl(c) {
     name = el("input", { className: "name", value: c.title, placeholder: NAMES[c.type], ariaLabel: NAMES[c.type] + " name", oninput: () => { c.title = name.value; edit(); } });
     clockBody(c, e, body);
     body.append(area(c.text || "", { placeholder: "Add text", ariaLabel: NAMES[c.type] + " text" }, v => { c.text = v; edit(); }));
+  } else if (c.type === "idea") {
+    ideaBody(c, e, body, extra, edit);
   } else if (c.type === "board") {
     const b = state.boards[c.target];
     body.append(el("button", { className: "open", textContent: b.deleted ? `Restore ${boardName(b)} (deleted)` : "Open " + boardName(b), onclick: linkTo(c.target) }));
   }
   if (hasText(c)) for (const [d, text, title] of [[-1, "A−", "Smaller text (Ctrl+Shift+,)"], [1, "A+", "Larger text (Ctrl+Shift+.)"]])
     extra.push(el("button", { className: "x size", textContent: text, title, ariaLabel: title, disabled: !nextSize(c, d), onclick: () => setSize(c, d) }));
+  extra.push(el("button", { className: "x plug", textContent: "↗", title: "Connect: drag to another card, or click and then click the other card", ariaLabel: "Connect to another card", onclick: ev => { if (!ev.detail) startLink(c.id); } }));
   e.append(el("header", {}, name, ...extra, x("Delete " + NAMES[c.type].toLowerCase(), () => removeCard(c.id))), body);
   return e;
 }
@@ -491,7 +514,7 @@ const nextSize = (c, d) => SIZES[SIZES.indexOf(c.f || 14) + d];
 // Changes the card in place, so that you can keep typing.
 function setSize(c, d) {
   const f = nextSize(c, d), e = $(`[data-id="${c.id}"]`); if (!f || !hasText(c)) return;
-  flush(); c.f = f; e.style.setProperty("--f", f + "px"); if (isClock(c)) fitText(e, c); growAll(e.querySelectorAll("textarea"));
+  flush(); c.f = f; e.style.setProperty("--f", f + "px"); if (isClock(c)) fitText(e, c); growAll(e.querySelectorAll("textarea")); if (c.type === "idea") { fitIdea(c, e); tidy(c); }
   e.querySelectorAll(".size").forEach((b, i) => b.disabled = !nextSize(c, i ? 1 : -1));
   record("Changed the text size", "text" + c.id); drawMap();
 }
@@ -499,10 +522,174 @@ function safeUrl(s) {
   s = s.trim(); if (!s) return null;
   try { const u = new URL(/^[a-z][a-z0-9+.-]*:/i.test(s) ? s : "https://" + s); return /^https?:$/.test(u.protocol) ? u.href : null; } catch { return null; }
 }
-function select(id) { sel = id; document.querySelectorAll(".card").forEach(e => e.classList.toggle("sel", e.dataset.id === id)); }
+function select(id) { sel = id; if (selLink) selectLink(null); document.querySelectorAll(".card").forEach(e => e.classList.toggle("sel", e.dataset.id === id)); }
 function removeCard(id) {
-  const c = board().cards.find(k => k.id === id); if (!c) return;
-  change("Deleted " + NAMES[c.type].toLowerCase(), () => board().cards = board().cards.filter(k => k !== c)); sel = null;
+  const c = board().cards.find(k => k.id === id); if (!c) return; if (c.type === "idea") return removeIdea(c);
+  change("Deleted " + NAMES[c.type].toLowerCase(), () => { const b = board(); b.cards = b.cards.filter(k => k !== c); b.links = b.links?.filter(l => l.a !== id && l.b !== id); }); sel = null;
+}
+
+/* ---------- Connections between cards ---------- */
+// A board keeps them as links: { id, a, b, text, arrow }. a and b are card ids; arrow is "end" (the default), "both", "none" or "start".
+const svg = (tag, props = {}, ...kids) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in props) e.setAttribute(k, props[k]); e.append(...kids); return e; };
+const LINKS = svg("svg", { class: "links" }), ARROWS = { end: "→", both: "↔", none: "—", start: "←" };
+let selLink = null, linking = null, linksDrawn = "", swallow = false;
+const shownLinks = () => (preview === null ? board().links : JSON.parse(board().history[preview].s).links) || [];
+const linkById = id => board().links?.find(l => l.id === id);
+// A curve between the two sides that face each other.
+function route(p, q, level) {
+  const gx = Math.max(q.x - p.x - p.w, p.x - q.x - q.w), gy = Math.max(q.y - p.y - p.h, p.y - q.y - q.h), flat = level || gx >= gy;
+  const P = { x: p.x + p.w / 2, y: p.y + p.h / 2 }, Q = { x: q.x + q.w / 2, y: q.y + q.h / 2 }, s = (flat ? Q.x - P.x : Q.y - P.y) < 0 ? -1 : 1;
+  const d = flat ? { x: s, y: 0 } : { x: 0, y: s }, a = { x: P.x + d.x * p.w / 2, y: P.y + d.y * p.h / 2 }, b = { x: Q.x - d.x * q.w / 2, y: Q.y - d.y * q.h / 2 };
+  const k = Math.max(24, Math.min(160, Math.abs(flat ? b.x - a.x : b.y - a.y) / 2)), c = { x: a.x + d.x * k, y: a.y + d.y * k }, e = { x: b.x - d.x * k, y: b.y - d.y * k };
+  return { a, b, c, e, d, mid: { x: (a.x + 3 * c.x + 3 * e.x + b.x) / 8, y: (a.y + 3 * c.y + 3 * e.y + b.y) / 8 } };
+}
+function linkShape(l, r, on) {
+  const kind = l.arrow || "end", { a, b, c, e, d } = r, atEnd = kind === "end" || kind === "both", atStart = kind === "start" || kind === "both";
+  const from = atStart ? { x: a.x + d.x * 8, y: a.y + d.y * 8 } : a, to = atEnd ? { x: b.x - d.x * 8, y: b.y - d.y * 8 } : b;
+  const path = `M${from.x} ${from.y}C${c.x} ${c.y} ${e.x} ${e.y} ${to.x} ${to.y}`;
+  const tip = (p, s) => svg("path", { class: "tip", d: `M${p.x} ${p.y}L${p.x - s * d.x * 11 - d.y * 5.5} ${p.y - s * d.y * 11 - d.x * 5.5}L${p.x - s * d.x * 11 + d.y * 5.5} ${p.y - s * d.y * 11 + d.x * 5.5}Z` });
+  if (l.color) return svg("g", { style: "--plain:" + l.color }, svg("path", { class: "line", d: path }));    // part of a mind map
+  const g = svg("g", { class: on ? "on" : "" }, svg("path", { class: "hit", d: path, "data-link": l.id, tabindex: 0, role: "button", "aria-label": "Connection" + (l.text ? ": " + l.text : "") }), svg("path", { class: "line", d: path }));
+  if (atEnd) g.append(tip(b, 1)); if (atStart) g.append(tip(a, -1));
+  if (l.text) { const t = svg("text", { x: r.mid.x, y: r.mid.y }); t.textContent = l.text; g.append(t); }
+  return g;
+}
+// Runs together with the overview map, and only touches the page when a line really changed.
+function drawLinks(list) {
+  const at = new Map(list.map(b => [b.e.dataset.id, b])), all = allLinks().filter(l => at.has(l.a) && at.has(l.b)).map(l => [l, route(at.get(l.a), at.get(l.b), l.color)]);
+  const draft = linking?.at && at.has(linking.from) ? route(at.get(linking.from), { ...linking.at, w: 0, h: 0 }) : null;
+  const key = JSON.stringify([all, draft, selLink]);
+  if (key !== linksDrawn) {
+    linksDrawn = key; const focused = document.activeElement?.dataset?.link;
+    LINKS.replaceChildren(...all.map(([l, r]) => linkShape(l, r, l.id === selLink)));
+    if (draft) { const g = linkShape({ id: "" }, draft); g.setAttribute("class", "draft"); g.querySelector(".hit").remove(); LINKS.append(g); }
+    if (focused) LINKS.querySelector(`[data-link="${focused}"]`)?.focus({ preventScroll: true });
+  }
+  const s = preview === null && all.find(([l]) => l.id === selLink), T = $("#linkTool"); T.hidden = !s;
+  if (s) {
+    const v = view(), w = T.offsetWidth / 2 + 8, V = $("#view");
+    T.style.left = Math.max(w, Math.min(V.clientWidth - w, s[1].mid.x * v.z + v.x)) + "px"; T.style.top = Math.max(T.offsetHeight + 8, Math.min(V.clientHeight - 8, s[1].mid.y * v.z + v.y - 14)) + "px";
+  }
+}
+function selectLink(id) {
+  selLink = id; const l = id && linkById(id);
+  if (l) { sel = null; document.querySelectorAll(".card.sel").forEach(e => e.classList.remove("sel")); $("#linkTool input").value = l.text || ""; showArrow(l); }
+  drawMap();
+}
+function showArrow(l) { const k = l.arrow || "end"; $("#linkArrow").textContent = ARROWS[k]; $("#linkArrow").title = "Change the arrow"; $("#linkArrow").ariaLabel = "Change the arrow, now: " + k; }
+function deleteLink(id) { change("Deleted a connection", () => board().links = board().links.filter(l => l.id !== id)); selectLink(null); }
+function connect(a, b) {
+  if (board().links?.some(l => (l.a === a && l.b === b) || (l.a === b && l.b === a))) return say("Those cards are already connected");
+  const l = { id: uid(), a, b }; change("Connected two cards", () => board().links = [...(board().links || []), l]); selectLink(l.id);
+}
+function startLink(from) {
+  if (preview !== null) return; flush(); select(null); linking = { from }; $("#view").classList.add("linking"); linkHint();
+}
+function linkHint() { $("#linkHint").hidden = !linking; if (linking) $("#linkHint span").textContent = linking.from ? "Now click the card to connect to" : "Click the first card"; }
+function endLink() { if (!linking) return; linking = null; $("#view").classList.remove("linking"); linkHint(); drawMap(); }
+function pickForLink(id) {
+  if (!linking.from) { linking.from = id; return linkHint(); }
+  const a = linking.from; if (a === id) return; endLink(); connect(a, id);
+}
+$("#linkHint button").onclick = endLink;
+$("#linkDel").onclick = () => deleteLink(selLink);
+$("#linkArrow").onclick = () => {
+  const l = linkById(selLink), k = Object.keys(ARROWS), next = k[(k.indexOf(l.arrow || "end") + 1) % k.length];
+  change("Changed an arrow", () => l.arrow = next); showArrow(l);
+};
+$("#linkTool input").oninput = ev => { const l = linkById(selLink); l.text = ev.target.value; typed("Labelled a connection", "link" + l.id); };
+$("#linkTool input").onkeydown = ev => { if (ev.key === "Enter" && !ev.isComposing) ev.target.blur(); };
+
+/* ---------- Mind maps ---------- */
+// An idea card knows its parent; the lines follow from that. order sorts the branches of one parent,
+// side (1 right, -1 left) and color belong to the main branches. Places are worked out by tidy().
+const COLORS = ["#3b82c4", "#3f9b57", "#c2742b", "#a65aa8", "#c04f5a", "#2f9a9a"];
+let drawn = [];
+const parentOf = (c, all = board().cards) => c.parent && all.find(k => k.id === c.parent) || null;
+const kids = c => board().cards.filter(k => k.parent === c.id).sort((a, b) => a.order - b.order);
+const family = c => [c, ...kids(c).flatMap(family)];
+function topOf(c, all) { for (let p; (p = parentOf(c, all));) c = p; return c; }
+function branchOf(c, all) { for (let p; (p = parentOf(c, all)) && parentOf(p, all);) c = p; return c; }     // the main branch that c belongs to
+const ideaColor = (c, all) => parentOf(c, all) ? COLORS[(branchOf(c, all).color || 0) % COLORS.length] : "";
+const allLinks = () => [...drawn.filter(c => c.type === "idea" && c.parent).map(c => ({ id: "tree-" + c.id, a: c.parent, b: c.id, arrow: "none", color: ideaColor(c, drawn) })), ...shownLinks()];
+const pen = document.createElement("canvas").getContext("2d");
+function fitIdea(c, e) {
+  pen.font = `${c.parent ? 400 : 600} ${c.f || 14}px "Segoe UI", system-ui, sans-serif`;
+  const text = c.text || (c.parent ? "Idea" : "Central idea");
+  c.w = Math.ceil(Math.min(320, Math.max(40, ...text.split("\n").map(t => pen.measureText(t).width)))) + 34;
+  e.style.width = c.w + "px"; e.querySelectorAll("textarea").forEach(grow);
+}
+function ideaBody(c, e, body, extra, edit) {
+  const color = ideaColor(c, drawn); if (color) e.style.setProperty("--c", color); else e.classList.add("root");
+  const t = area(c.text, { placeholder: c.parent ? "Idea" : "Central idea", ariaLabel: c.parent ? "Idea" : "Central idea" }, v => { c.text = v; fitIdea(c, e); tidy(c); edit(); });
+  t.onkeydown = ev => {
+    if (ev.isComposing || ev.ctrlKey || ev.metaKey || ev.altKey || ev.shiftKey) return;
+    if (ev.key === "Tab" || ev.key === "Enter") { ev.preventDefault(); if (c.text.trim()) addIdea(ev.key === "Tab" || !c.parent ? c : parentOf(c), ev.key === "Enter" ? c : null); }
+    else if (ev.key === "Backspace" && !c.text && c.parent && !kids(c).length) { ev.preventDefault(); removeIdea(c, true); }
+  };
+  body.append(t);
+  extra.push(el("button", { className: "x", textContent: "+ Branch", title: "Add a branch (Tab while typing)", onclick: () => addIdea(c) }));
+}
+// Changes a mind map: draws it first, because the places depend on the real sizes.
+function changeMap(label, c, fn) { flush(); fn(); render(); if (c && board().cards.includes(c)) tidy(c); record(label); drawMap(); }
+function addIdea(parent, after) {
+  if (preview !== null) return;
+  const near = kids(parent), i = after ? near.indexOf(after) : near.length - 1, right = near.filter(k => k.side > 0).length;
+  const c = { id: uid(), type: "idea", text: "", parent: parent.id, x: parent.x, y: parent.y, w: 74 };
+  c.order = i < 0 || i === near.length - 1 ? (near.at(-1)?.order ?? 0) + 1 : (near[i].order + near[i + 1].order) / 2;
+  if (!parent.parent) { c.side = after?.side || (right <= near.length - right ? 1 : -1); c.color = near.length ? Math.max(...near.map(k => k.color || 0)) + 1 : 0; }
+  sel = c.id; changeMap("Added an idea", c, () => board().cards.push(c)); editIdea(c.id);
+}
+function editIdea(id) {
+  const e = $(`[data-id="${id}"]`), t = e?.querySelector("textarea"); if (!t) return;
+  t.focus({ preventScroll: true }); t.setSelectionRange(t.value.length, t.value.length); reveal(e);
+}
+// Moves the view just enough to show a card.
+function reveal(e) {
+  const r = e.getBoundingClientRect(), V = $("#view").getBoundingClientRect(), v = view(), over = (lo, hi, a, b) => lo < a ? a - lo : hi > b ? b - hi : 0;
+  const dx = over(r.left, r.right, V.left + 20, V.right - 20), dy = over(r.top, r.bottom, V.top + 50, V.bottom - 80); if (dx || dy) { v.x += dx; v.y += dy; applyView(); }
+}
+function removeIdea(c, typing) {
+  const gone = new Set(family(c).map(k => k.id)), p = parentOf(c), near = p ? kids(p) : [], next = near[near.indexOf(c) - 1] || p;
+  sel = next?.id || null;
+  changeMap(gone.size > 1 ? "Deleted a branch" : "Deleted an idea", p, () => { const b = board(); b.cards = b.cards.filter(k => !gone.has(k.id)); b.links = b.links?.filter(l => !gone.has(l.a) && !gone.has(l.b)); });
+  if (next) typing ? editIdea(next.id) : $(`[data-id="${next.id}"]`).focus({ preventScroll: true });
+}
+// Places all branches around the central idea, without overlaps.
+function tidy(c) {
+  const root = topOf(c), els = new Map([...document.querySelectorAll("#board > .idea")].map(e => [e.dataset.id, e])), GAP = 14, STEP = 56, tall = new Map(), size = new Map();
+  const nodes = family(root); if (nodes.some(n => !els.has(n.id))) return;
+  for (const n of nodes) size.set(n, els.get(n.id).offsetHeight);
+  const sum = list => list.reduce((s, n) => s + tall.get(n), 0) + GAP * Math.max(0, list.length - 1);
+  const need = n => { const k = kids(n); k.forEach(need); tall.set(n, Math.max(size.get(n), sum(k))); };
+  const put = (n, list, side) => {
+    let y = n.y + size.get(n) / 2 - sum(list) / 2;
+    for (const k of list) {
+      k.x = Math.round(side > 0 ? n.x + n.w + STEP : n.x - STEP - k.w); k.y = Math.round(y + (tall.get(k) - size.get(k)) / 2);
+      const s = els.get(k.id).style; s.left = k.x + "px"; s.top = k.y + "px"; put(k, kids(k), side); y += tall.get(k) + GAP;
+    }
+  };
+  kids(root).forEach(need); for (const side of [1, -1]) put(root, kids(root).filter(k => (k.side || 1) === side), side);
+  drawMap();
+}
+// After dragging: on another idea it becomes its branch; elsewhere it finds its place by height, and by side for main branches.
+function dropIdea(c, target) {
+  const p = target || parentOf(c), root = topOf(p), mid = k => k.y + ($(`[data-id="${k.id}"]`)?.offsetHeight || 0) / 2, spot = mid(c);
+  const side = c.x + c.w / 2 < root.x + root.w / 2 ? -1 : 1;
+  changeMap("Moved an idea", c, () => {
+    if (target && target.id !== c.parent) { c.parent = p.id; c.order = (kids(p).filter(k => k !== c).at(-1)?.order ?? 0) + 1; if (p === root) c.color ??= kids(root).length; }
+    else {
+      const near = kids(p).filter(k => k !== c && (p !== root || (k.side || 1) === side)), i = near.filter(k => mid(k) < spot).length;
+      c.order = !near.length ? c.order : i === 0 ? near[0].order - 1 : i === near.length ? near.at(-1).order + 1 : (near[i - 1].order + near[i].order) / 2;
+    }
+    if (p === root) c.side = side;
+  });
+}
+function nextIdea(c, key) {
+  const dx = { ArrowLeft: -1, ArrowRight: 1 }[key] || 0, dy = { ArrowUp: -1, ArrowDown: 1 }[key] || 0, at = k => [k.x + k.w / 2, k.y];
+  const [x, y] = at(c); let best = null, least = Infinity;
+  for (const k of family(topOf(c))) { const [a, b] = at(k), along = (a - x) * dx + (b - y) * dy, off = Math.abs((a - x) * dy) + Math.abs((b - y) * dx), far = along + 2 * off; if (along > 4 && far < least) { least = far; best = k; } }
+  return best;
 }
 
 /* ---------- Timer and stopwatch ---------- */
@@ -621,8 +808,9 @@ function spot() {
 }
 function add(type, data = {}, at = spot()) {
   if (preview !== null) return;
-  const c = { id: uid(), type, w: 260, ...at, ...({ note: { text: "" }, tasks: { title: "", items: [] }, link: { url: "" }, timer: { title: "", total: 1500000, left: 1500000, end: null }, stopwatch: { title: "", acc: 0, start: null } }[type] || {}), ...data };
+  const c = { id: uid(), type, w: 260, ...at, ...({ note: { text: "" }, tasks: { title: "", items: [] }, link: { url: "" }, timer: { title: "", total: 1500000, left: 1500000, end: null }, stopwatch: { title: "", acc: 0, start: null }, idea: { text: "", parent: null, f: 20, w: 154 } }[type] || {}), ...data };
   change("Added " + NAMES[type].toLowerCase(), () => { if (type === "board") { c.target = newBoard(uid(), data.title || "New board", []).id; } board().cards.push(c); sel = c.id; });
+  if (type === "idea") say("Tab adds a branch, Enter adds one next to it");
   $(`[data-id="${c.id}"]`).querySelector("textarea, .quick, .open, input.big, [data-b=main]")?.focus({ preventScroll: true });
 }
 async function addImage(file, at) {
@@ -633,7 +821,7 @@ async function addImage(file, at) {
     const id = uid(); state.files[id] = cv.toDataURL("image/webp", .82); add("image", { file: id, text: "" }, at);
   } catch { $("#status").textContent = "That image could not be opened"; $("#status").classList.add("bad"); }
 }
-$("#add").onclick = ev => { const t = ev.target.dataset.add; if (t === "image") $("#file").click(); else if (t) add(t); };
+$("#add").onclick = ev => { const t = ev.target.dataset.add; if (t === "connect") linking ? endLink() : startLink(null); else if (t === "image") $("#file").click(); else if (t) add(t); };
 $("#file").onchange = ev => { if (ev.target.files[0]) addImage(ev.target.files[0]); ev.target.value = ""; };
 
 /* ---------- Moving, resizing, panning, zooming ---------- */
@@ -666,17 +854,21 @@ function around(list) {
 const cardBounds = () => around(boxes());
 const seen = () => { const v = view(), r = $("#view").getBoundingClientRect(); return { x: -v.x / v.z, y: -v.y / v.z, w: r.width / v.z, h: r.height / v.z }; };
 // Redraws at most once per frame, and only when something changed.
-function drawMap() { mapFrame ||= requestAnimationFrame(() => { mapFrame = 0; paintMap(); }); }
-function paintMap() {
+function drawMap() { mapFrame ||= requestAnimationFrame(() => { mapFrame = 0; const list = boxes(); drawLinks(list); paintMap(list); }); }
+function paintMap(list) {
   const W = MAP.clientWidth, H = MAP.clientHeight, d = devicePixelRatio || 1; if (!W) return;
   if (MAP.width !== Math.round(W * d) || MAP.height !== Math.round(H * d)) { MAP.width = Math.round(W * d); MAP.height = Math.round(H * d); }
-  const list = boxes(), s = seen();
+  const s = seen();
   if (!mapHeld || !mapScale) {            // keep the scale steady while the map is being dragged
     const a = around([...list, s]), k = Math.min((W - 8) / a.w, (H - 8) / a.h);
     mapScale = { k, x: (W - a.w * k) / 2 - a.x * k, y: (H - a.h * k) / 2 - a.y * k };
   }
   const { k, x, y } = mapScale, g = MAP.getContext("2d"), focus = getComputedStyle(document.documentElement).getPropertyValue("--focus");
   g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
+  const at = new Map(list.map(b => [b.e.dataset.id, b])), mid = b => [x + (b.x + b.w / 2) * k, y + (b.y + b.h / 2) * k];
+  g.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--plain"); g.lineWidth = 1; g.beginPath();
+  for (const l of allLinks()) if (at.has(l.a) && at.has(l.b)) { g.moveTo(...mid(at.get(l.a))); g.lineTo(...mid(at.get(l.b))); }
+  g.stroke();
   for (const b of list) { g.fillStyle = getComputedStyle(b.e).getPropertyValue("--c"); g.fillRect(x + b.x * k, y + b.y * k, Math.max(2, b.w * k), Math.max(2, b.h * k)); }
   g.strokeStyle = g.fillStyle = focus; g.lineWidth = 1.5;
   g.globalAlpha = .12; g.fillRect(x + s.x * k, y + s.y * k, s.w * k, s.h * k); g.globalAlpha = 1;
@@ -701,7 +893,7 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawMap);
 
 // Which edge or corner of a card is under the pointer: "n", "se" and so on, or "" for none.
 function edgeAt(ce, ev) {
-  if (ev.target.closest("button")) return "";
+  if (ev.target.closest("button") || ce.matches(".idea")) return "";
   const r = ce.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
   const b = Math.min(ev.pointerType === "touch" ? 14 : 7, r.width / 5, r.height / 5), k = Math.min(18, r.width / 4, r.height / 4);
   let n = y < b, s = r.height - y < b, w = x < b, e = r.width - x < b;
@@ -723,14 +915,33 @@ function resize(ce, c, edge, o, dx, dy) {
 }
 
 // Titles, clock digits and clock text: dragging moves the card, a click without dragging starts typing.
-const softField = t => t !== document.activeElement && t.matches("input.name, .big, .timer textarea, .stopwatch textarea");
+const softField = t => t !== document.activeElement && t.matches("input.name, .big, .timer textarea, .stopwatch textarea, .idea textarea");
 const V = $("#view");
 V.addEventListener("mousedown", ev => { if (ev.button === 0 && (softField(ev.target) || ev.target.closest(".size"))) ev.preventDefault(); });
+// While connecting, a press on a card picks it and does nothing else.
+V.addEventListener("pointerdown", ev => {
+  swallow = false; if (ev.button) return;
+  const ce = ev.target.closest(".card"), plug = ev.target.closest(".plug"); if (!ce || !(linking || plug)) return;
+  ev.stopPropagation(); swallow = true;
+  if (linking) return pickForLink(ce.dataset.id);
+  startLink(ce.dataset.id); if (!linking) return;
+  const done = up => {
+    removeEventListener("pointerup", done); removeEventListener("pointercancel", done);
+    if (!linking || (up.type === "pointerup" && Math.hypot(up.clientX - ev.clientX, up.clientY - ev.clientY) < 6)) return;   // a click: wait for the second card
+    const to = up.type === "pointerup" && document.elementFromPoint(up.clientX, up.clientY)?.closest("#board .card");
+    to && to !== ce ? pickForLink(to.dataset.id) : endLink();
+  };
+  addEventListener("pointerup", done); addEventListener("pointercancel", done);
+}, true);
+V.addEventListener("mousedown", ev => { if (swallow && ev.target.closest(".card")) { ev.preventDefault(); ev.stopPropagation(); } }, true);
+V.addEventListener("click", ev => { if (swallow && ev.detail && ev.target.closest(".card")) { ev.preventDefault(); ev.stopPropagation(); } swallow = false; }, true);
 V.addEventListener("pointermove", ev => {
+  if (linking?.from) { linking.at = at(ev); drawMap(); }
   if (ev.buttons) return; const ce = ev.target.closest(".card"); if (ce) ce.dataset.edge = preview === null ? edgeAt(ce, ev) : "";
 });
 V.addEventListener("pointerdown", ev => {
-  if (ev.button > 1 || ev.target.closest("#add,#hist,#banner,#map,#exp,#pick,#ring")) return;
+  if (ev.button > 1 || ev.target.closest("#add,#hist,#banner,#map,#exp,#pick,#ring,#linkHint,#linkTool")) return;
+  if (ev.button === 0 && ev.target.dataset.link) return selectLink(ev.target.dataset.link);
   const ce = ev.target.closest(".card"), v = view(), sx = ev.clientX, sy = ev.clientY;
   if (ce && ev.button === 0) {
     select(ce.dataset.id);
@@ -739,18 +950,24 @@ V.addEventListener("pointerdown", ev => {
     if (field) document.activeElement?.blur();
     flush();
     const c = board().cards.find(k => k.id === ce.dataset.id), o = measure(ce, c); let moved = false;
+    const group = c.type === "idea" ? family(c).map(k => ({ k, x: k.x, y: k.y, e: $(`[data-id="${k.id}"]`) })) : null; let over = null;
     ce.setPointerCapture(ev.pointerId); ce.style.zIndex = 9;
     ce.onpointermove = m => {
       const dx = (m.clientX - sx) / v.z, dy = (m.clientY - sy) / v.z;
       if (!moved && Math.hypot(dx, dy) < 3) return; moved = true;
-      if (edge) resize(ce, c, edge, o, dx, dy);
+      if (group) {
+        for (const g of group) { g.k.x = Math.round(g.x + dx); g.k.y = Math.round(g.y + dy); g.e.style.left = g.k.x + "px"; g.e.style.top = g.k.y + "px"; }
+        const t = c.parent && document.elementsFromPoint(m.clientX, m.clientY).map(q => q.closest(".idea")).find(q => q && !group.some(g => g.e === q)) || null;
+        if (t !== over) { over?.classList.remove("drop"); t?.classList.add("drop"); over = t; }
+      } else if (edge) resize(ce, c, edge, o, dx, dy);
       else { c.x = Math.round(o.x + dx); c.y = Math.round(o.y + dy); ce.style.left = c.x + "px"; ce.style.top = c.y + "px"; }
       drawMap();
     };
     ce.onpointerup = ce.onpointercancel = () => {
       ce.onpointermove = ce.onpointerup = ce.onpointercancel = null; ce.style.zIndex = "";
       if (!moved && field?.matches("input, textarea")) { field.focus({ preventScroll: true }); if (!field.matches(".big")) field.setSelectionRange(field.value.length, field.value.length); }
-      if (moved) change((edge ? "Resized " : "Moved ") + NAMES[c.type].toLowerCase(), () => { const a = board().cards; a.push(...a.splice(a.indexOf(c), 1)); });
+      if (moved && group) c.parent ? dropIdea(c, over && board().cards.find(k => k.id === over.dataset.id)) : change("Moved the mind map", () => {});
+      else if (moved) change((edge ? "Resized " : "Moved ") + NAMES[c.type].toLowerCase(), () => { const a = board().cards; a.push(...a.splice(a.indexOf(c), 1)); });
     };
     return;
   }
@@ -769,10 +986,10 @@ V.addEventListener("wheel", ev => {
   ev.target.closest("#map") ? zoom(k) : zoom(k, ev.clientX - r.left, ev.clientY - r.top);
 }, { passive: false });
 const at = ev => { const r = V.getBoundingClientRect(), v = view(); return { x: Math.round((ev.clientX - r.left - v.x) / v.z), y: Math.round((ev.clientY - r.top - v.y) / v.z) }; };
-V.addEventListener("dblclick", ev => { if (!ev.target.closest(".card,#add,#hist,#banner,#map,#exp,#pick,#ring")) add("note", {}, at(ev)); });
+V.addEventListener("dblclick", ev => { if (!ev.target.closest(".card,#add,#hist,#banner,#map,#exp,#pick,#ring,#linkHint,#linkTool,.links")) add("note", {}, at(ev)); });
 V.addEventListener("dragover", ev => ev.preventDefault());
 V.addEventListener("drop", ev => { ev.preventDefault(); const f = [...ev.dataTransfer.files].find(k => k.type.startsWith("image/")); if (f) addImage(f, at(ev)); });
-V.addEventListener("focusin", ev => { const c = ev.target.closest(".card"); if (c) select(c.dataset.id); });
+V.addEventListener("focusin", ev => { const c = ev.target.closest(".card"); if (c) select(c.dataset.id); else if (ev.target.dataset.link && ev.target.dataset.link !== selLink) selectLink(ev.target.dataset.link); });
 V.addEventListener("scroll", () => { V.scrollTop = V.scrollLeft = 0; });
 
 /* ---------- Export ---------- */
@@ -831,17 +1048,22 @@ function toMarkdown(cards) {
   const b = board(), title = shownTitle(), nest = s => s.replace(/\n/g, "\n  "), out = [`---\ntitle: ${JSON.stringify(title)}${b.date ? "\ndate: " + b.date : ""}\n---`, "# " + title];
   // Top to bottom, then left to right. Cards that start at about the same height count as one row.
   const add = (head, text) => { if (text.trim()) out.push(head, text); };   // skips empty cards
+  const ideas = new Set(cards.filter(c => c.type === "idea").map(c => c.id));
+  const branch = (c, pre) => cards.filter(k => k.parent === c.id).sort((p, q) => p.order - q.order).map(k => `${pre}- ${k.text.trim().replace(/\n/g, "\n" + pre + "  ") || "(empty)"}\n` + branch(k, pre + "  ")).join("");
   for (const c of [...cards].sort((p, q) => Math.round(p.y / 60) - Math.round(q.y / 60) || p.x - q.x)) {
     if (c.type === "log") add("## Work log", c.items.map(i => `- **${i.time}** ${nest(i.text)}`).join("\n"));
     else if (c.type === "tasks") add("## " + (c.title || "To-do list"), c.items.map(i => `- [${i.done ? "x" : " "}] ${nest(i.text)}`).join("\n"));
     else if (c.type === "diary") add("## Diary", c.text);
     else if (c.type === "note") add("## Note", c.text);
+    else if (c.type === "idea") { if (!ideas.has(c.parent)) add("## Mind map", `**${c.text.trim().replace(/\n/g, " ") || "Central idea"}**\n\n${branch(c, "")}`.trim()); }
     else if (c.type === "image") add("## Image", c.text ? `*Picture not included: ${c.text}*` : "*Picture not included*");
     else if (c.type === "link") add("## Link", safeUrl(c.url) ? `<${safeUrl(c.url)}>` : c.url);
     else if (c.type === "timer") add("## " + (c.title || "Timer"), `${leftText(c, shownNow())} left of ${span(c.total / 1000)}` + (c.text ? "\n\n" + c.text : ""));
     else if (c.type === "stopwatch") add("## " + (c.title || "Stopwatch"), runText(c, shownNow()) + (c.text ? "\n\n" + c.text : ""));
     else if (c.type === "board") add("## Board", boardName(state.boards[c.target]));
   }
+  const by = new Map(cards.map(c => [c.id, c])), called = c => { const t = (c.type === "board" ? boardName(state.boards[c.target]) : c.title || c.text || c.url || "").trim().split("\n")[0]; return NAMES[c.type] + (t ? ` "${t.length > 50 ? t.slice(0, 50) + "…" : t}"` : ""); };
+  add("## Connections", shownLinks().filter(l => by.has(l.a) && by.has(l.b)).map(l => `- ${called(by.get(l.a))} ${ARROWS[l.arrow || "end"]} ${called(by.get(l.b))}${l.text ? ": " + l.text : ""}`).join("\n"));
   return out.join("\n\n") + "\n";
 }
 // Draws a clean copy of the cards, always in light colours, without buttons or entry boxes.
@@ -852,6 +1074,8 @@ async function toCanvas(picked) {
   const page = el("div"); page.style.cssText = light + `position:relative;width:${W}px;height:${H}px;background:var(--canvas);color:var(--text);font:14px/1.5 "Segoe UI",system-ui,sans-serif`;
   page.append(el("style", { textContent: css }));
   const clean = s => (s.toWellFormed?.() ?? s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g, "");
+  const spots = new Map(picked.map(b => [b.e.dataset.id, { x: b.x - a.x + m, y: b.y - a.y + m, w: b.w, h: b.h }]));
+  page.append(svg("svg", { class: "links" }, ...allLinks().filter(l => spots.has(l.a) && spots.has(l.b)).map(l => linkShape({ ...l, text: clean(l.text || "") }, route(spots.get(l.a), spots.get(l.b), l.color)))));
   for (const b of picked) {
     const c = b.e.cloneNode(true), was = [...b.e.querySelectorAll("textarea,input")], now = [...c.querySelectorAll("textarea,input")];
     c.classList.remove("sel"); c.style.left = b.x - a.x + m + "px"; c.style.top = b.y - a.y + m + "px"; c.style.zIndex = "";
@@ -868,8 +1092,8 @@ async function toCanvas(picked) {
     page.append(c);
   }
   const w = Math.round(W * scale), h = Math.round(H * scale);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${W} ${H}"><foreignObject width="${W}" height="${H}">${new XMLSerializer().serializeToString(page)}</foreignObject></svg>`;
-  const img = new Image(); await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error("drawing failed")); img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); });
+  const source = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${W} ${H}"><foreignObject width="${W}" height="${H}">${new XMLSerializer().serializeToString(page)}</foreignObject></svg>`;
+  const img = new Image(); await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error("drawing failed")); img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(source); });
   const canvas = el("canvas", { width: w, height: h }); canvas.getContext("2d").drawImage(img, 0, 0, w, h);
   return { canvas, scale };
 }
@@ -915,16 +1139,21 @@ addEventListener("keydown", ev => {
   if (mod && ev.shiftKey && sel && preview === null && (ev.code === "Period" || ev.code === "Comma")) {
     ev.preventDefault(); return setSize(board().cards.find(c => c.id === sel), ev.code === "Period" ? 1 : -1);
   }
+  if (linking && ev.key === "Escape") return endLink();
+  if (linking && ev.key === "Enter" && ev.target.matches?.(".card")) { ev.preventDefault(); return pickForLink(ev.target.dataset.id); }
   if (ev.key === "Escape" && !$("#pick").hidden) return endPick();
   if (ev.key === "Escape" && !$("#exp").hidden) return showExport(false);
   if (ev.key === "Escape") { if (preview !== null) { preview = null; render(); } else document.activeElement?.blur(); return; }
   if (mod || ev.altKey || editing(ev.target) || preview !== null) return;
   if (k === "n") { ev.preventDefault(); add("note"); }
+  if (selLink && (ev.key === "Delete" || ev.key === "Backspace")) { ev.preventDefault(); return deleteLink(selLink); }
   if (!sel) return;
   if (ev.key === "Delete" || ev.key === "Backspace") { ev.preventDefault(); removeCard(sel); }
+  if (ev.key === "Enter" && ev.target.matches?.(".idea")) { ev.preventDefault(); return editIdea(sel); }
   const d = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, -12], ArrowDown: [0, 12] }[ev.key];
   if (d) {
     ev.preventDefault(); const c = board().cards.find(q => q.id === sel), e = $(`[data-id="${sel}"]`);
+    if (c.type === "idea") { const n = nextIdea(c, ev.key), g = n && $(`[data-id="${n.id}"]`); if (g) { g.focus({ preventScroll: true }); select(n.id); reveal(g); } return; }
     if (ev.shiftKey) { resize(e, c, d[0] ? "e" : "s", measure(e, c), ...d); return typed("Resized " + NAMES[c.type].toLowerCase(), "size" + c.id); }
     c.x += d[0]; c.y += d[1]; e.style.left = c.x + "px"; e.style.top = c.y + "px"; typed("Moved " + NAMES[c.type].toLowerCase(), "move" + c.id);
   }

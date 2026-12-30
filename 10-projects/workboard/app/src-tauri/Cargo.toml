@@ -23,3 +23,10 @@ lto = true
 opt-level = "s"
 panic = "abort"
 strip = true
+
+# For trying out changes: nearly the same as release, but rebuilds much faster.
+[profile.quick]
+inherits = "release"
+codegen-units = 16
+incremental = true
+lto = false

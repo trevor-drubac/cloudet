@@ -51,6 +51,8 @@ Goals to measure on every release, not results. They are for Windows and Linux; 
 - [ ] Drag cards, resize them from any edge or corner, and group them in columns
 - [ ] Timer and stopwatch cards that keep counting while the app is closed
 - [ ] Choose the text size of each card
+- [ ] Connect any two cards with a line, with an optional label and arrows
+- [ ] Mind maps that arrange themselves, built from the keyboard
 - [ ] Project boards, and boards inside boards
 - [ ] Undo and redo
 - [ ] Version history: preview and restore any card or board, including deleted ones
@@ -81,7 +83,7 @@ Goals to measure on every release, not results. They are for Windows and Linux; 
 - [ ] Search across all boards and days (diary only while unlocked)
 - [ ] Tags for projects
 - [ ] Move unfinished tasks to the next day
-- [ ] Arrows between cards, file cards and code highlighting
+- [ ] File cards and code highlighting
 - [ ] Light and dark themes
 
 **Done when:** you can answer "when did I last work on this, and what did I do?" in a few seconds.
