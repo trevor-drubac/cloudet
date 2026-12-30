@@ -11,14 +11,14 @@
   color-scheme: light dark;
   --canvas: #e9edf0; --dot: #c6ced4; --panel: #f8fafb; --card: #ffffff;
   --text: #1b2429; --muted: #5b6970; --line: #d3dadf; --hover: #e6ebee;
-  --focus: #1f6feb; --work: #1c6e8c; --task: #3c7a3f; --diary: #8a4b78; --plain: #66747c;
+  --focus: #1f6feb; --work: #1c6e8c; --task: #3c7a3f; --diary: #8a4b78; --plain: #66747c; --time: #9a5b13;
   --shadow: 0 1px 2px rgb(20 35 45 / .12), 0 3px 10px rgb(20 35 45 / .07);
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --canvas: #161b1e; --dot: #2c353a; --panel: #1d2327; --card: #252c31;
     --text: #e6ebee; --muted: #9dabb2; --line: #39444a; --hover: #2f383d;
-    --focus: #6aa8ff; --work: #63b7d4; --task: #82c285; --diary: #d294bf; --plain: #a0afb7;
+    --focus: #6aa8ff; --work: #63b7d4; --task: #82c285; --diary: #d294bf; --plain: #a0afb7; --time: #e0a85c;
     --shadow: 0 1px 3px rgb(0 0 0 / .4);
   }
 }
@@ -38,6 +38,12 @@ button:disabled { opacity: .4; cursor: default; }
 #side details { margin-top: 12px; } #side summary { padding: 4px 9px; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; border-radius: 6px; }
 #side .gone { display: flex; align-items: center; padding-left: 9px; } #side .gone span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 #side .gone button { width: auto; color: var(--focus); }
+#side .item { display: flex; align-items: center; } #side .item > button:first-child { flex: 1; min-width: 0; }
+#side .item .more { width: auto; padding: 5px 8px; color: var(--muted); opacity: 0; }
+#side .item:hover .more, #side .item .more:focus-visible, #side [aria-current] + .more { opacity: 1; }
+#side .rename { width: 100%; padding: 4px 8px; border: 1px solid var(--focus); border-radius: 6px; background: var(--card); }
+#menu { position: fixed; margin: 0; padding: 4px; min-width: 150px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); }
+#menu button { display: block; width: 100%; text-align: left; }
 #side .foot { margin-top: auto; padding: 16px 9px 0; font-size: 12px; color: var(--muted); }
 #side .foot button { padding: 4px 0; font-size: 12px; text-decoration: underline; }
 
@@ -51,18 +57,19 @@ button:disabled { opacity: .4; cursor: default; }
 #view.panning { cursor: grabbing; }
 /* Dragging must not select text; the fields you type in still allow it. */
 #view, #bar, #side { -webkit-user-select: none; user-select: none; }
-#view :is(input, textarea), #title { -webkit-user-select: text; user-select: text; }
+#view :is(input, textarea), #title, .rename { -webkit-user-select: text; user-select: text; }
 #board { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 
-.card { --c: var(--plain); position: absolute; background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); cursor: default; }
-.card.log { --c: var(--work); } .card.tasks { --c: var(--task); } .card.diary { --c: var(--diary); }
+.card { --c: var(--plain); position: absolute; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); cursor: default; }
+.card.log { --c: var(--work); } .card.tasks { --c: var(--task); } .card.diary { --c: var(--diary); } .card:is(.timer, .stopwatch) { --c: var(--time); }
 .card.sel { border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus), var(--shadow); }
 .card > header { display: flex; align-items: center; gap: 6px; padding: 6px 6px 2px 12px; cursor: move; touch-action: none; }
 .card > header .name { flex: 1; min-width: 0; font-weight: 600; color: var(--c); border: 0; background: none; padding: 0; }
 .card > header small { color: var(--muted); }
 .card .x { padding: 0 7px; color: var(--muted); opacity: 0; }
 .card:hover .x, .card.sel .x, .x:focus-visible { opacity: 1; }
-.card .body { padding: 2px 12px 12px; }
+.card .body { padding: 2px 12px 12px; flex: 1; display: flex; flex-direction: column; }
+.card:is(.note, .diary) textarea { flex: 1 0 auto; }
 .card textarea { display: block; width: 100%; border: 0; background: none; resize: none; padding: 0; overflow: hidden; outline: none; }
 .card .rows { list-style: none; margin: 0; padding: 0; }
 .card .rows li { display: flex; gap: 8px; align-items: flex-start; padding: 3px 0; }
@@ -71,15 +78,25 @@ button:disabled { opacity: .4; cursor: default; }
 .rows .done { color: var(--muted); text-decoration: line-through; }
 .rows .x { opacity: 0; line-height: 21px; } .rows li:hover .x, .rows .x:focus-visible { opacity: 1; }
 .quick { width: 100%; margin-top: 6px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--canvas); }
-.card img { display: block; width: 100%; border-radius: 4px; -webkit-user-drag: none; }
+.card img { display: block; width: 100%; flex-shrink: 0; border-radius: 4px; -webkit-user-drag: none; }
 .card a { color: var(--focus); overflow-wrap: anywhere; }
 .open { width: 100%; background: var(--hover); padding: 8px; }
-.grip { position: absolute; right: 0; bottom: 0; width: 18px; height: 18px; cursor: ew-resize; touch-action: none; }
-.grip::after { content: ""; position: absolute; right: 4px; bottom: 4px; width: 7px; height: 7px; border: solid var(--muted); border-width: 0 2px 2px 0; opacity: 0; }
-.card:hover .grip::after, .card.sel .grip::after { opacity: .7; }
+.card::after { content: ""; position: absolute; right: 4px; bottom: 4px; width: 7px; height: 7px; border: solid var(--muted); border-width: 0 2px 2px 0; opacity: 0; pointer-events: none; }
+.card:hover::after, .card.sel::after { opacity: .7; }
+.card:is([data-edge=n], [data-edge=s]), .card:is([data-edge=n], [data-edge=s]) * { cursor: ns-resize !important; }
+.card:is([data-edge=e], [data-edge=w]), .card:is([data-edge=e], [data-edge=w]) * { cursor: ew-resize !important; }
+.card:is([data-edge=nw], [data-edge=se]), .card:is([data-edge=nw], [data-edge=se]) * { cursor: nwse-resize !important; }
+.card:is([data-edge=ne], [data-edge=sw]), .card:is([data-edge=ne], [data-edge=sw]) * { cursor: nesw-resize !important; }
+.big { width: 100%; border: 0; border-radius: 6px; background: none; padding: 0; text-align: center; font-size: 38px; line-height: 1.3; font-weight: 600; font-variant-numeric: tabular-nums; }
+input.big:not(:read-only):hover { background: var(--hover); }
+.info { min-height: 20px; text-align: center; font-size: 13px; color: var(--muted); }
+.clock { display: flex; gap: 6px; margin-top: 6px; } .clock button { flex: 1; padding: 5px 2px; white-space: nowrap; } .clock button:not(.primary) { background: var(--hover); }
+.card.over { border-color: var(--time); } .card.over :is(.big, .info) { color: var(--time); }
 .preview .card { pointer-events: none; }
 
-#add, #hist, #banner, #map, #exp, #pickHint { position: absolute; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); cursor: default; }
+#ring { top: 12px; left: 50%; transform: translateX(-50%); z-index: 15; padding: 8px 8px 8px 14px; border-color: var(--time) !important; }
+#ring div { display: flex; gap: 8px; align-items: center; white-space: nowrap; } #ring span { flex: 1; max-width: 340px; overflow: hidden; text-overflow: ellipsis; }
+#add, #hist, #banner, #map, #exp, #pickHint, #ring { position: absolute; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); cursor: default; }
 #add { bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; padding: 4px; white-space: nowrap; }
 #hist { right: 12px; top: 12px; bottom: 12px; width: 270px; display: flex; flex-direction: column; padding: 10px; }
 #hist h2 { font-size: 15px; margin: 0 4px 2px; } #hist p { margin: 0 4px 8px; color: var(--muted); font-size: 13px; }
@@ -103,6 +120,7 @@ button:disabled { opacity: .4; cursor: default; }
 .primary { background: var(--focus); color: #fff; } .primary:hover:not(:disabled) { background: var(--focus); filter: brightness(1.1); }
 @media (prefers-color-scheme: dark) { .primary { color: #0d1a2b; } }
 [hidden] { display: none !important; }
+@media (max-width: 1160px) { #map { bottom: 72px; } }
 @media (max-width: 760px) { body { grid-template-columns: 1fr; } #side { display: none; } #status, .zoom, #map, #mapBtn { display: none; } }
 </style>
 </head>
@@ -132,8 +150,11 @@ button:disabled { opacity: .4; cursor: default; }
       <button data-add="tasks">To-do list</button>
       <button data-add="image">Image</button>
       <button data-add="link">Link</button>
+      <button data-add="timer">Timer</button>
+      <button data-add="stopwatch">Stopwatch</button>
       <button data-add="board">Board</button>
     </div>
+    <div id="ring" role="alert" hidden></div>
     <div id="map"><canvas aria-hidden="true" title="Click or drag to move around the board"></canvas><button id="fitAll">Show whole board</button></div>
     <div id="banner" hidden><span></span><button id="restore" class="primary">Restore this version</button><button id="closePrev">Back to now</button></div>
     <form id="exp" aria-label="Export" hidden>
@@ -157,6 +178,7 @@ button:disabled { opacity: .4; cursor: default; }
     </aside>
   </div>
 </div>
+<div id="menu" popover role="menu"></div>
 <input type="file" id="file" accept="image/*" hidden>
 
 <script>
@@ -169,7 +191,7 @@ const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())
 const clock = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const fromIso = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
 const dayId = date => "day-" + date;
-const NAMES = { log: "Work log", tasks: "To-do list", diary: "Diary", note: "Note", image: "Image", link: "Link", board: "Board" };
+const NAMES = { log: "Work log", tasks: "To-do list", diary: "Diary", note: "Note", image: "Image", link: "Link", board: "Board", timer: "Timer", stopwatch: "Stopwatch" };
 
 function el(tag, props = {}, ...kids) {
   const e = document.createElement(tag);
@@ -185,7 +207,7 @@ const views = {};                         // scroll position and zoom, per board
 
 const snap = b => JSON.stringify({ title: b.title, cards: b.cards });
 const board = () => state.boards[cur];
-const ses = () => session[cur] ??= { undo: [], redo: [], last: snap(board()) };
+const ses = (id = cur) => session[id] ??= { undo: [], redo: [], last: snap(state.boards[id]) };
 
 function newBoard(id, title, cards, extra = {}) {
   const b = { id, title, cards, history: [], ...extra };
@@ -222,7 +244,7 @@ function seed() {
   ]);
   today.cards.push(
     { id: uid(), type: "board", x: 758, y: 420, w: 340, target: "example" },
-    { id: uid(), type: "note", x: 758, y: 210, w: 340, text: "Drag cards by their top edge.\nScroll to zoom, drag the background to move.\nDouble-click the board to add a note.\nPaste an image or a link.\n\nThen delete something and open History." });
+    { id: uid(), type: "note", x: 758, y: 210, w: 340, text: "Drag cards by their title, and resize them from any edge or corner.\nScroll to zoom, drag the background to move.\nDouble-click the board to add a note.\nPaste an image or a link.\n\nThen delete something and open History." });
   today.history = [{ t: Date.now(), label: "Created", s: snap(today) }];
 }
 function save() {
@@ -234,8 +256,8 @@ function save() {
 
 /* ---------- Changes, undo, history ---------- */
 let pending = null, timer;
-function record(label, key) {
-  const b = board(), s = ses(), now = snap(b);
+function record(label, key, id = cur) {
+  const b = state.boards[id], s = ses(id), now = snap(b);
   if (now === s.last) return;
   s.undo.push(s.last); s.redo = []; s.last = now;
   addHistory(b, label, key, now);
@@ -256,14 +278,15 @@ function step(from, to, label) {
   flush();
   const s = ses(); if (!s[from].length || preview !== null) return;
   s[to].push(s.last); s.last = s[from].pop();
-  load(board(), s.last); addHistory(board(), label, null, s.last); render();
+  load(board(), s.last); hush(board()); addHistory(board(), label, null, s.last); render();
 }
 const undo = () => step("undo", "redo", "Undid a change");
 const redo = () => step("redo", "undo", "Redid a change");
 
 /* ---------- Navigation ---------- */
 function go(id) {
-  flush(); cur = id; sel = null; preview = null; ses(); render(); applyView();
+  flush(); if (state.boards[id].closed) { delete state.boards[id].closed; save(); }
+  cur = id; sel = null; preview = null; ses(); render(); applyView();
 }
 function shiftDay(n) {
   const d = board().date ? fromIso(board().date) : new Date();
@@ -272,15 +295,52 @@ function shiftDay(n) {
 const dateName = (date, style) => fromIso(date).toLocaleDateString("en-GB", style);
 const boardName = b => b.date ? dateName(b.date, { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : b.title || "Untitled board";
 
-/* ---------- Deleting and restoring boards ---------- */
-let trashOpen = false;
+/* ---------- Renaming, closing, deleting and restoring boards ---------- */
+let trashOpen = false, closedOpen = false, renaming = null;
 const linkTo = id => () => state.boards[id].deleted ? restoreBoard(id) : go(id);
 function say(text) { if (!saveFailed) $("#status").textContent = text; }
-function deleteBoard() {
-  const b = board(); if (b.date || preview !== null) return;
+const itemButton = id => $(`#side [data-board="${id}"] button`);
+function deleteBoard(id = cur) {
+  const b = state.boards[id]; if (b.date || (id === cur && preview !== null)) return;
   flush(); b.deleted = Date.now(); trashOpen = true;
-  go(ensureDay(iso(new Date()))); save(); say(`Deleted "${boardName(b)}"`); $("#side summary")?.focus();
+  id === cur ? go(ensureDay(iso(new Date()))) : render();
+  save(); say(`Deleted "${boardName(b)}"`); $("#side .trash summary")?.focus();
 }
+// A closed board leaves the list but keeps everything. Opening it puts it back.
+function closeBoard(id) {
+  const b = state.boards[id]; flush(); b.closed = Date.now(); closedOpen = true;
+  id === cur ? go(ensureDay(iso(new Date()))) : drawFrame();
+  save(); say(`Closed "${boardName(b)}"`); $("#side .closed summary")?.focus();
+}
+function startRename(id) {
+  flush(); if (preview !== null) { preview = null; render(); }
+  const b = state.boards[id], i = el("input", { className: "rename", value: b.title, ariaLabel: `New name for ${boardName(b)}` });
+  let done = false;
+  const end = (keep, focus) => {
+    if (done) return; done = true; renaming = null;
+    const t = i.value.trim();
+    if (keep && t && t !== b.title) {
+      flush(); ses(id); b.title = t; record("Renamed the board", null, id);
+      for (const c of board().cards) if (c.type === "board" && c.target === id && !b.deleted) $(`[data-id="${c.id}"] .open`).textContent = "Open " + t;
+    } else drawFrame();
+    if (focus) itemButton(id)?.focus();
+  };
+  i.onkeydown = ev => { ev.stopPropagation(); if (ev.key === "Enter" && !ev.isComposing) end(true, true); if (ev.key === "Escape") end(false, true); };
+  // Waits a moment, so that a click which ends the renaming still reaches its button.
+  i.onblur = () => setTimeout(() => end(true), 200);
+  renaming = id; $(`#side [data-board="${id}"]`).replaceChildren(i); i.focus(); i.select();
+}
+function openMenu(id, x, y) {
+  const m = $("#menu"), item = (text, fn) => el("button", { role: "menuitem", textContent: text, onclick: () => { m.hidePopover(); fn(id); } });
+  m.setAttribute("aria-label", "Options for " + boardName(state.boards[id]));
+  m.replaceChildren(item("Rename", startRename), item("Close", closeBoard), item("Delete", deleteBoard));
+  m.showPopover(); m.style.left = x + "px"; m.style.top = Math.min(y, innerHeight - m.offsetHeight - 8) + "px"; m.firstChild.focus();
+}
+$("#menu").onkeydown = ev => {
+  const d = { ArrowDown: 1, ArrowUp: -1 }[ev.key], a = [...$("#menu").children];
+  if (d) { ev.preventDefault(); a[(a.indexOf(document.activeElement) + d + a.length) % a.length].focus(); }
+  ev.stopPropagation();
+};
 function restoreBoard(id) {
   flush(); const b = state.boards[id]; delete b.deleted;
   go(id); save(); say(`Restored "${boardName(b)}"`); $("#title").focus();
@@ -298,17 +358,27 @@ function drawFrame() {
     else { armed.dataset.sure = 1; armed.textContent = "This erases everything. Click again."; }
   };
   const gone = all.filter(x => x.deleted).sort((a, c) => c.deleted - a.deleted);
-  const trash = el("details", { open: trashOpen }, el("summary", { textContent: `Recently deleted (${gone.length})` }),
+  const row = x => {
+    const more = el("button", { className: "more", textContent: "⋯", title: "Rename, close or delete", ariaLabel: `Options for ${boardName(x)}`, "aria-haspopup": "menu",
+      onclick: () => { const r = more.getBoundingClientRect(); openMenu(x.id, r.left, r.bottom + 2); } });
+    return el("div", { className: "item", "data-board": x.id, oncontextmenu: ev => { ev.preventDefault(); openMenu(x.id, ev.clientX, ev.clientY); } }, link(x.id, boardName(x)), more);
+  };
+  const shut = all.filter(x => x.closed && !x.deleted).sort((a, c) => c.closed - a.closed);
+  const closed = el("details", { className: "closed", open: closedOpen }, el("summary", { textContent: `Closed (${shut.length})` }),
+    ...shut.map(x => el("div", { className: "gone" }, el("span", { textContent: boardName(x), title: "Closed " + when(x.closed) }),
+      el("button", { textContent: "Open", ariaLabel: `Open ${boardName(x)}`, onclick: () => go(x.id) }))));
+  closed.ontoggle = () => closedOpen = closed.open;
+  const trash = el("details", { className: "trash", open: trashOpen }, el("summary", { textContent: `Recently deleted (${gone.length})` }),
     ...gone.map(x => el("div", { className: "gone" }, el("span", { textContent: boardName(x), title: "Deleted " + when(x.deleted) }),
       el("button", { textContent: "Restore", ariaLabel: `Restore ${boardName(x)}`, onclick: () => restoreBoard(x.id) }))));
   trash.ontoggle = () => trashOpen = trash.open;
-  $("#side").replaceChildren(
+  if (!renaming) $("#side").replaceChildren(
     el("button", { textContent: "Today", onclick: () => go(ensureDay(iso(new Date()))), ...(cur === today ? { "aria-current": "page" } : {}) }),
     ...(days.length ? [el("h2", { textContent: "Other days" }), ...days.map(d => link(d.id, dateName(d.date, { weekday: "short", day: "numeric", month: "short", year: "numeric" })))] : []),
     el("h2", { textContent: "Boards" }),
-    ...all.filter(x => !x.date && !x.deleted).map(x => link(x.id, boardName(x))),
+    ...all.filter(x => !x.date && !x.deleted && !x.closed).map(row),
     el("button", { textContent: "+ New board", onclick: () => { flush(); const n = newBoard(uid(), "", []); save(); go(n.id); $("#title").focus(); } }),
-    ...(gone.length ? [trash] : []),
+    ...(shut.length ? [closed] : []), ...(gone.length ? [trash] : []),
     el("div", { className: "foot" }, "Prototype. Saved only in this browser, and not encrypted.", armed));
   const t = $("#title");
   if (document.activeElement !== t) t.value = b.date ? boardName(b) : b.title;
@@ -329,10 +399,16 @@ const when = t => { const d = new Date(t); return (iso(d) === iso(new Date()) ? 
 
 function render() {
   const cards = preview === null ? board().cards : JSON.parse(board().history[preview].s).cards;
-  $("#board").replaceChildren(...cards.map(cardEl));
+  clocks.length = 0; $("#board").replaceChildren(...cards.map(cardEl));
   $("#board").inert = preview !== null;
-  document.querySelectorAll("#board textarea").forEach(grow);
-  drawFrame(); drawMap();
+  growAll(document.querySelectorAll("#board textarea"));
+  drawFrame(); drawMap(); tick();
+}
+// Measures all text boxes in one go; one at a time is slow on large boards.
+function growAll(list) {
+  for (const t of list) t.style.height = "0";
+  const tall = [...list].map(t => t.scrollHeight);
+  [...list].forEach((t, i) => t.style.height = Math.max(tall[i], 21) + "px");
 }
 const grow = t => { t.style.height = "0"; t.style.height = Math.max(t.scrollHeight, 21) + "px"; };
 function area(value, props, onText) {
@@ -344,7 +420,7 @@ function cardEl(c) {
   const edit = () => typed("Edited " + NAMES[c.type].toLowerCase(), c.id);
   const e = el("section", { className: `card ${c.type}${c.id === sel ? " sel" : ""}`, tabIndex: 0 });
   e.dataset.id = c.id; e.setAttribute("aria-label", NAMES[c.type]);
-  e.style.cssText = `left:${c.x}px;top:${c.y}px;width:${c.w}px`;
+  e.style.cssText = `left:${c.x}px;top:${c.y}px;width:${c.w}px;min-height:${c.h || 0}px`;
   let name = el("span", { className: "name", textContent: NAMES[c.type] }), extra = [];
   const body = el("div", { className: "body" });
   const x = (label, fn) => el("button", { className: "x", textContent: "×", title: label, ariaLabel: label, onclick: fn });
@@ -389,11 +465,14 @@ function cardEl(c) {
     };
     const inp = el("input", { className: "quick", value: c.url, placeholder: "Paste a web address", ariaLabel: "Web address", oninput: () => { c.url = inp.value; show(); edit(); } });
     show(); body.append(shown, inp);
+  } else if (c.type === "timer" || c.type === "stopwatch") {
+    name = el("input", { className: "name", value: c.title, placeholder: NAMES[c.type], ariaLabel: NAMES[c.type] + " name", oninput: () => { c.title = name.value; edit(); } });
+    clockBody(c, e, body);
   } else if (c.type === "board") {
     const b = state.boards[c.target];
     body.append(el("button", { className: "open", textContent: b.deleted ? `Restore ${boardName(b)} (deleted)` : "Open " + boardName(b), onclick: linkTo(c.target) }));
   }
-  e.append(el("header", {}, name, ...extra, x("Delete " + NAMES[c.type].toLowerCase(), () => removeCard(c.id))), body, el("div", { className: "grip", title: "Drag to change the width" }));
+  e.append(el("header", {}, name, ...extra, x("Delete " + NAMES[c.type].toLowerCase(), () => removeCard(c.id))), body);
   return e;
 }
 function safeUrl(s) {
@@ -406,6 +485,106 @@ function removeCard(id) {
   change("Deleted " + NAMES[c.type].toLowerCase(), () => board().cards = board().cards.filter(k => k !== c)); sel = null;
 }
 
+/* ---------- Timer and stopwatch ---------- */
+// Only start and end times are saved, so both keep counting while the app is closed.
+// Timer: total, left, end (set while running). Stopwatch: acc (time so far), start (set while running).
+const clocks = []; let clockWait, ringing = [];
+const shownNow = () => preview === null ? Date.now() : board().history[preview].t;
+const timeLeft = (c, now) => c.end ? Math.max(0, c.end - now) : c.left;
+const timeRun = (c, now) => c.acc + (c.start ? Math.max(0, now - c.start) : 0);
+const isRunning = (c, now) => c.type === "timer" ? c.end > now : c.type === "stopwatch" && !!c.start;
+function span(sec) { const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60; return (h ? h + ":" + pad(m) : m) + ":" + pad(sec % 60); }
+const leftText = (c, now) => span(Math.ceil(timeLeft(c, now) / 1000)), runText = (c, now) => span(Math.floor(timeRun(c, now) / 1000));
+function readSpan(s) {                    // "25" is minutes, "1:30" is minutes and seconds, "1:30:00" has hours
+  s = s.trim(); if (!/^\d{1,4}(:\d{1,2}){0,2}$/.test(s)) return null;
+  const p = s.split(":").map(Number), sec = p.length === 1 ? p[0] * 60 : p.reduce((a, n) => a * 60 + n, 0);
+  return sec > 0 && sec < 360000 ? sec * 1000 : null;
+}
+function clockBody(c, e, body) {
+  const button = (key, text, fn, className = "") => el("button", { textContent: text, className, "data-b": key, onclick: fn });
+  const act = (label, key, fn) => { quiet(c.id); change(label, fn); $(`[data-id="${c.id}"] [data-b=${key}]`)?.focus({ preventScroll: true }); };
+  const info = el("div", { className: "info" });
+  if (c.type === "stopwatch") {
+    const big = el("div", { className: "big", role: "timer" });
+    const main = button("main", "", () => c.start ? act("Paused the stopwatch", "main", () => { c.acc = timeRun(c, Date.now()); c.start = null; })
+      : act("Started the stopwatch", "main", () => c.start = Date.now()), "primary");
+    const reset = button("reset", "Reset", () => act("Reset the stopwatch", "main", () => { c.acc = 0; c.start = null; }));
+    clocks.push(() => {
+      big.textContent = runText(c, shownNow()); main.textContent = c.start ? "Pause" : c.acc ? "Resume" : "Start"; reset.disabled = !c.start && !c.acc;
+      info.textContent = c.start ? "Running" : c.acc ? "Paused" : "";
+    });
+    return body.append(big, info, el("div", { className: "clock" }, main, reset));
+  }
+  const big = el("input", { className: "big", ariaLabel: "Time", title: "Type minutes (25), or 1:30, or 1:30:00", spellcheck: false });
+  const set = ms => { flush(); quiet(c.id); c.total = c.left = ms; c.end = null; record("Set the timer"); tick(); };
+  const commit = () => {
+    if (c.end > Date.now() || big.value === leftText(c, Date.now())) return;
+    const ms = readSpan(big.value); if (ms) set(ms); else say("Type a time such as 25, 1:30 or 1:30:00");
+    big.value = leftText(c, Date.now());
+  };
+  big.onchange = commit; big.onfocus = () => { if (!big.readOnly) big.select(); };
+  big.onkeydown = ev => { if (ev.key === "Enter" && !big.readOnly) { ev.preventDefault(); commit(); main.click(); } };
+  const main = button("main", "", () => c.end > Date.now() ? act("Paused the timer", "main", () => { c.left = timeLeft(c, Date.now()); c.end = null; })
+    : act("Started the timer", "main", () => { if (c.end || !c.left) c.left = c.total; c.end = Date.now() + c.left; }), "primary");
+  const reset = button("reset", "Reset", () => act("Reset the timer", "main", () => { c.left = c.total; c.end = null; }));
+  const quick = [5, 15, 25, 60].map(n => button("m" + n, n + " min", () => set(n * 60000)));
+  clocks.push(() => {
+    const now = shownNow(), run = c.end > now, over = !!c.end && !run;
+    if (run || document.activeElement !== big) big.value = leftText(c, now);
+    big.readOnly = run; main.textContent = run ? "Pause" : over ? "Start again" : c.left < c.total ? "Resume" : "Start";
+    reset.disabled = !c.end && c.left === c.total; quick.forEach(b => b.disabled = run); e.classList.toggle("over", over);
+    info.textContent = run ? "Ends at " + when(c.end) : over ? "Finished at " + when(c.end) : c.left < c.total ? "Paused" : "";
+  });
+  body.append(big, info, el("div", { className: "clock" }, main, reset), el("div", { className: "clock" }, ...quick));
+}
+// Wakes up once a second while a clock on this board is visible and running. Otherwise it sleeps until the next timer ends.
+function tick() {
+  clearTimeout(clockWait); const now = Date.now(), rung = state.rung ??= {}; let next = Infinity, due = false;
+  for (const b of Object.values(state.boards)) if (!b.deleted) for (const c of b.cards) {
+    if (c.type !== "timer" || !c.end) continue;
+    if (c.end > now) next = Math.min(next, c.end - now);
+    else if ((rung[c.id] || 0) < c.end) { rung[c.id] = c.end; ringing.push({ id: c.id, board: b.id, end: c.end, title: c.title }); due = true; }
+  }
+  if (!document.hidden && preview === null) for (const c of board().cards) if (isRunning(c, now))
+    next = Math.min(next, c.type === "timer" ? (c.end - now) % 1000 || 1000 : 1000 - timeRun(c, now) % 1000);
+  clocks.forEach(f => f());
+  if (due) { save(); drawRing(); beep(); }
+  if (next < Infinity) clockWait = setTimeout(tick, Math.min(next + 5, 2 ** 31 - 1));
+}
+function drawRing() {
+  $("#ring").hidden = !ringing.length;
+  $("#ring").replaceChildren(...ringing.map(r => el("div", {}, el("span", { textContent: `${r.title || "Timer"} finished at ${when(r.end)}` }),
+    el("button", { className: "primary", textContent: "Show", onclick: () => { quiet(r.id); showCard(r.board, r.id); } }),
+    el("button", { textContent: "Dismiss", onclick: () => quiet(r.id) }))));
+}
+function quiet(id) { ringing = ringing.filter(r => r.id !== id); drawRing(); }
+function showCard(boardId, id) {
+  if (!state.boards[boardId] || state.boards[boardId].deleted) return;
+  go(boardId); const e = $(`[data-id="${id}"]`); if (!e) return;
+  const v = view(), r = $("#view").getBoundingClientRect();
+  v.x = r.width / 2 - (e.offsetLeft + e.offsetWidth / 2) * v.z; v.y = r.height / 2 - (e.offsetTop + e.offsetHeight / 2) * v.z;
+  applyView(); select(id); e.focus({ preventScroll: true });
+}
+function beep() {
+  try {
+    const a = new AudioContext(), g = a.createGain(); g.connect(a.destination); g.gain.value = 0; let o;
+    for (let i = 0; i < 6; i++) {
+      const t = a.currentTime + .05 + i * .22 + (i > 2 ? .35 : 0); o = a.createOscillator(); o.frequency.value = 880; o.connect(g); o.start(t); o.stop(t + .15);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.2, t + .02); g.gain.linearRampToValueAtTime(0, t + .14);
+    }
+    o.onended = () => a.close();
+  } catch {}
+}
+// Undoing back to a timer that has already ended must not ring again.
+function hush(b) { for (const c of b.cards) if (c.type === "timer" && c.end && c.end <= Date.now()) (state.rung ??= {})[c.id] = Math.max(state.rung[c.id] || 0, c.end); }
+// An older version comes back with its clocks paused at the time of that version.
+function freeze(b, t) {
+  for (const c of b.cards) {
+    if (c.type === "timer" && c.end > t) { c.left = c.end - t; c.end = null; }
+    if (c.type === "stopwatch" && c.start) { c.acc = timeRun(c, t); c.start = null; }
+  }
+}
+
 /* ---------- Adding cards ---------- */
 function spot() {
   const r = $("#view").getBoundingClientRect(), v = view();
@@ -415,9 +594,9 @@ function spot() {
 }
 function add(type, data = {}, at = spot()) {
   if (preview !== null) return;
-  const c = { id: uid(), type, w: 260, ...at, ...({ note: { text: "" }, tasks: { title: "", items: [] }, link: { url: "" } }[type] || {}), ...data };
+  const c = { id: uid(), type, w: 260, ...at, ...({ note: { text: "" }, tasks: { title: "", items: [] }, link: { url: "" }, timer: { title: "", total: 1500000, left: 1500000, end: null }, stopwatch: { title: "", acc: 0, start: null } }[type] || {}), ...data };
   change("Added " + NAMES[type].toLowerCase(), () => { if (type === "board") { c.target = newBoard(uid(), data.title || "New board", []).id; } board().cards.push(c); sel = c.id; });
-  $(`[data-id="${c.id}"]`).querySelector("textarea, .quick, .open")?.focus({ preventScroll: true });
+  $(`[data-id="${c.id}"]`).querySelector("textarea, .quick, .open, input.big, [data-b=main]")?.focus({ preventScroll: true });
 }
 async function addImage(file, at) {
   try {
@@ -493,27 +672,53 @@ $("#mapBtn").onclick = () => showMap($("#map").hidden); $("#fitAll").onclick = s
 new ResizeObserver(drawMap).observe($("#view"));
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawMap);
 
+// Which edge or corner of a card is under the pointer: "n", "se" and so on, or "" for none.
+function edgeAt(ce, ev) {
+  if (ev.target.closest("button")) return "";
+  const r = ce.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+  const b = Math.min(ev.pointerType === "touch" ? 14 : 7, r.width / 5, r.height / 5), k = Math.min(18, r.width / 4, r.height / 4);
+  let n = y < b, s = r.height - y < b, w = x < b, e = r.width - x < b;
+  if (n || s) { w = x < k; e = r.width - x < k; } else if (w || e) { n = y < k; s = r.height - y < k; }
+  return (n ? "n" : s ? "s" : "") + (w ? "w" : e ? "e" : "");
+}
+const measure = (ce, c) => { const i = ce.querySelector("img"); return { x: c.x, y: c.y, w: c.w, h: ce.offsetHeight, ratio: i && i.offsetHeight ? i.offsetWidth / i.offsetHeight : 1 }; };
+// Cards never get smaller than their content. Pictures keep their proportions.
+function resize(ce, c, edge, o, dx, dy) {
+  const wide = /[ew]/.test(edge), tall = /[ns]/.test(edge), dh = edge.includes("n") ? -dy : dy;
+  let w = o.w + (!wide ? 0 : edge.includes("w") ? -dx : dx);
+  if (c.type === "image") { const byH = o.w + dh * o.ratio; if (tall && (!wide || Math.abs(byH - o.w) > Math.abs(w - o.w))) w = byH; }
+  else if (tall) c.h = Math.round(Math.max(60, o.h + dh));
+  c.w = Math.round(Math.max(180, w));
+  ce.style.width = c.w + "px"; ce.style.minHeight = (c.h || 0) + "px"; ce.querySelectorAll("textarea").forEach(grow);
+  if (edge.includes("w")) c.x = o.x + o.w - c.w;
+  if (edge.includes("n")) c.y = o.y + o.h - ce.offsetHeight;
+  ce.style.left = c.x + "px"; ce.style.top = c.y + "px";
+}
+
 const V = $("#view");
+V.addEventListener("pointermove", ev => {
+  if (ev.buttons) return; const ce = ev.target.closest(".card"); if (ce) ce.dataset.edge = preview === null ? edgeAt(ce, ev) : "";
+});
 V.addEventListener("pointerdown", ev => {
-  if (ev.button > 1 || ev.target.closest("#add,#hist,#banner,#map,#exp,#pick")) return;
+  if (ev.button > 1 || ev.target.closest("#add,#hist,#banner,#map,#exp,#pick,#ring")) return;
   const ce = ev.target.closest(".card"), v = view(), sx = ev.clientX, sy = ev.clientY;
   if (ce && ev.button === 0) {
     select(ce.dataset.id);
-    const grip = ev.target.closest(".grip");
-    if (!grip && ev.target.closest("input,textarea,button,a")) return;
+    const edge = edgeAt(ce, ev);
+    if (!edge && ev.target.closest("input,textarea,button,a")) return;
     flush();
-    const c = board().cards.find(k => k.id === ce.dataset.id), o = { x: c.x, y: c.y, w: c.w }; let moved = false;
+    const c = board().cards.find(k => k.id === ce.dataset.id), o = measure(ce, c); let moved = false;
     ce.setPointerCapture(ev.pointerId); ce.style.zIndex = 9;
     ce.onpointermove = m => {
       const dx = (m.clientX - sx) / v.z, dy = (m.clientY - sy) / v.z;
       if (!moved && Math.hypot(dx, dy) < 3) return; moved = true;
-      if (grip) { c.w = Math.round(Math.max(180, o.w + dx)); ce.style.width = c.w + "px"; ce.querySelectorAll("textarea").forEach(grow); }
+      if (edge) resize(ce, c, edge, o, dx, dy);
       else { c.x = Math.round(o.x + dx); c.y = Math.round(o.y + dy); ce.style.left = c.x + "px"; ce.style.top = c.y + "px"; }
       drawMap();
     };
     ce.onpointerup = ce.onpointercancel = () => {
       ce.onpointermove = ce.onpointerup = ce.onpointercancel = null; ce.style.zIndex = "";
-      if (moved) change((grip ? "Resized " : "Moved ") + NAMES[c.type].toLowerCase(), () => { const a = board().cards; a.push(...a.splice(a.indexOf(c), 1)); });
+      if (moved) change((edge ? "Resized " : "Moved ") + NAMES[c.type].toLowerCase(), () => { const a = board().cards; a.push(...a.splice(a.indexOf(c), 1)); });
     };
     return;
   }
@@ -532,7 +737,7 @@ V.addEventListener("wheel", ev => {
   ev.target.closest("#map") ? zoom(k) : zoom(k, ev.clientX - r.left, ev.clientY - r.top);
 }, { passive: false });
 const at = ev => { const r = V.getBoundingClientRect(), v = view(); return { x: Math.round((ev.clientX - r.left - v.x) / v.z), y: Math.round((ev.clientY - r.top - v.y) / v.z) }; };
-V.addEventListener("dblclick", ev => { if (!ev.target.closest(".card,#add,#hist,#banner,#map,#exp,#pick")) add("note", {}, at(ev)); });
+V.addEventListener("dblclick", ev => { if (!ev.target.closest(".card,#add,#hist,#banner,#map,#exp,#pick,#ring")) add("note", {}, at(ev)); });
 V.addEventListener("dragover", ev => ev.preventDefault());
 V.addEventListener("drop", ev => { ev.preventDefault(); const f = [...ev.dataTransfer.files].find(k => k.type.startsWith("image/")); if (f) addImage(f, at(ev)); });
 V.addEventListener("focusin", ev => { const c = ev.target.closest(".card"); if (c) select(c.dataset.id); });
@@ -601,6 +806,8 @@ function toMarkdown(cards) {
     else if (c.type === "note") add("## Note", c.text);
     else if (c.type === "image") add("## Image", c.text ? `*Picture not included: ${c.text}*` : "*Picture not included*");
     else if (c.type === "link") add("## Link", safeUrl(c.url) ? `<${safeUrl(c.url)}>` : c.url);
+    else if (c.type === "timer") add("## " + (c.title || "Timer"), `${leftText(c, shownNow())} left of ${span(c.total / 1000)}`);
+    else if (c.type === "stopwatch") add("## " + (c.title || "Stopwatch"), runText(c, shownNow()));
     else if (c.type === "board") add("## Board", boardName(state.boards[c.target]));
   }
   return out.join("\n\n") + "\n";
@@ -619,12 +826,12 @@ async function toCanvas(picked) {
     now.forEach((n, i) => {
       const o = was[i], t = clean(o.value);
       if (o.type === "checkbox") return o.checked ? n.setAttribute("checked", "") : n.removeAttribute("checked");
-      if (o.matches(".name")) return n.replaceWith(el("span", { className: "name", textContent: t || "To-do list" }));
+      if (o.matches(".name")) return n.replaceWith(el("span", { className: "name", textContent: t || o.placeholder }));
       if (o.matches(".quick") && !b.e.matches(".link") || !t) return n.remove();
       const d = el("div", { className: o.matches(".quick") ? "" : o.className, textContent: t });
       d.style.cssText = "width:100%;min-width:0;white-space:pre-wrap;overflow-wrap:break-word"; n.replaceWith(d);
     });
-    c.querySelectorAll(".x,.grip,a").forEach(n => n.remove());
+    c.querySelectorAll(".x,a,.clock").forEach(n => n.remove());
     c.querySelectorAll(".open").forEach(n => n.replaceWith(el("div", { textContent: clean(n.textContent.replace(/^Open /, "").replace(/^Restore /, "")) })));
     page.append(c);
   }
@@ -653,7 +860,7 @@ function toPdf(jpeg, w, h, pt) {
 /* ---------- Buttons and keys ---------- */
 $("#prev").onclick = () => shiftDay(-1); $("#next").onclick = () => shiftDay(1);
 $("#today").onclick = () => go(ensureDay(iso(new Date())));
-$("#del").onclick = deleteBoard; $("#undo").onclick = undo; $("#redo").onclick = redo;
+$("#del").onclick = () => deleteBoard(); $("#undo").onclick = undo; $("#redo").onclick = redo;
 $("#zin").onclick = () => zoom(1.2); $("#zout").onclick = () => zoom(1 / 1.2);
 $("#zfit").onclick = () => { views[cur] = { x: 0, y: 0, z: 1 }; applyView(); };
 $("#title").oninput = ev => { board().title = ev.target.value; typed("Renamed the board", "title"); };
@@ -664,7 +871,7 @@ $("#history").onclick = () => {
 $("#closePrev").onclick = () => { preview = null; render(); };
 $("#restore").onclick = () => {
   const h = board().history[preview]; preview = null;
-  load(board(), h.s); record("Restored version from " + when(h.t)); render();
+  load(board(), h.s); freeze(board(), h.t); hush(board()); record("Restored version from " + when(h.t)); render();
 };
 const editing = t => t.matches?.("textarea, input:not([type=checkbox])");
 addEventListener("keydown", ev => {
@@ -682,8 +889,9 @@ addEventListener("keydown", ev => {
   if (ev.key === "Delete" || ev.key === "Backspace") { ev.preventDefault(); removeCard(sel); }
   const d = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, -12], ArrowDown: [0, 12] }[ev.key];
   if (d) {
-    ev.preventDefault(); const c = board().cards.find(q => q.id === sel); c.x += d[0]; c.y += d[1];
-    const e = $(`[data-id="${sel}"]`); e.style.left = c.x + "px"; e.style.top = c.y + "px"; typed("Moved " + NAMES[c.type].toLowerCase(), "move" + c.id);
+    ev.preventDefault(); const c = board().cards.find(q => q.id === sel), e = $(`[data-id="${sel}"]`);
+    if (ev.shiftKey) { resize(e, c, d[0] ? "e" : "s", measure(e, c), ...d); return typed("Resized " + NAMES[c.type].toLowerCase(), "size" + c.id); }
+    c.x += d[0]; c.y += d[1]; e.style.left = c.x + "px"; e.style.top = c.y + "px"; typed("Moved " + NAMES[c.type].toLowerCase(), "move" + c.id);
   }
 });
 addEventListener("paste", ev => {
@@ -695,9 +903,9 @@ addEventListener("paste", ev => {
   ev.preventDefault(); /^https?:\/\/\S+$/i.test(t) ? add("link", { url: t }) : add("note", { text: t });
 });
 addEventListener("pagehide", flush);
-document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); tick(); });
 // Two open tabs would overwrite each other, so the older one follows the newer.
-addEventListener("storage", ev => { if (ev.key === KEY && ev.newValue) { state = JSON.parse(ev.newValue); for (const k in session) delete session[k]; if (!state.boards[cur] || state.boards[cur].deleted) cur = ensureDay(iso(new Date())); pending = null; preview = null; render(); } });
+addEventListener("storage", ev => { if (ev.key === KEY && ev.newValue) { state = JSON.parse(ev.newValue); for (const k in session) delete session[k]; if (!state.boards[cur] || state.boards[cur].deleted) cur = ensureDay(iso(new Date())); pending = null; preview = null; renaming = null; render(); } });
 
 try { if (localStorage.getItem(KEY + "-map") === "0") showMap(false); } catch {}
 try { state = JSON.parse(localStorage.getItem(KEY)); } catch { state = null; }

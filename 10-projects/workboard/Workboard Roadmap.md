@@ -48,13 +48,14 @@ Goals to measure on every release, not results. They are for Windows and Linux; 
 
 - [ ] Open on today's board, created automatically with work log, tasks and diary
 - [ ] Note, to-do, image and link cards
-- [ ] Drag, resize and group cards in columns
+- [ ] Drag cards, resize them from any edge or corner, and group them in columns
+- [ ] Timer and stopwatch cards that keep counting while the app is closed
 - [ ] Project boards, and boards inside boards
 - [ ] Undo and redo
 - [ ] Version history: preview and restore any card or board, including deleted ones
 - [ ] Save automatically, with safe file writes so nothing is lost
 - [ ] Zoom with the mouse wheel, and an overview map
-- [ ] Delete boards, and restore them from a "Recently deleted" list
+- [ ] Rename, close and delete boards from the side menu, and restore deleted ones from a "Recently deleted" list
 - [ ] Export a whole board or part of it as PDF, Markdown, PNG or JPG
 - [ ] Test saving, restoring and hand-edited files on Windows and Linux
 
