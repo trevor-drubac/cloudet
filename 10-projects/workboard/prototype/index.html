@@ -69,7 +69,8 @@ button:disabled { opacity: .4; cursor: default; }
 .card .x { padding: 0 7px; color: var(--muted); opacity: 0; }
 .card:hover .x, .card.sel .x, .x:focus-visible { opacity: 1; }
 .card .body { padding: 2px 12px 12px; flex: 1; display: flex; flex-direction: column; }
-.card:is(.note, .diary) textarea { flex: 1 0 auto; }
+.card:is(.note, .diary, .timer, .stopwatch) textarea { flex: 1 0 auto; }
+.card:is(.timer, .stopwatch) .body, .card :is(input.name, .big):not(:focus) { cursor: move; } .card:is(.timer, .stopwatch) textarea { margin-top: 10px; }
 .card textarea { display: block; width: 100%; border: 0; background: none; resize: none; padding: 0; overflow: hidden; outline: none; }
 .card .rows { list-style: none; margin: 0; padding: 0; }
 .card .rows li { display: flex; gap: 8px; align-items: flex-start; padding: 3px 0; }
@@ -402,6 +403,8 @@ const when = t => { const d = new Date(t); return (iso(d) === iso(new Date()) ? 
 function render() {
   const cards = preview === null ? board().cards : JSON.parse(board().history[preview].s).cards;
   clocks.length = 0; $("#board").replaceChildren(...cards.map(cardEl));
+  clocks.forEach(f => f());                // fill in the clocks first, so that they have their real height
+  for (const c of cards) if (isClock(c)) fitText($(`[data-id="${c.id}"]`), c);
   $("#board").inert = preview !== null;
   growAll(document.querySelectorAll("#board textarea"));
   drawFrame(); drawMap(); tick();
@@ -470,6 +473,7 @@ function cardEl(c) {
   } else if (c.type === "timer" || c.type === "stopwatch") {
     name = el("input", { className: "name", value: c.title, placeholder: NAMES[c.type], ariaLabel: NAMES[c.type] + " name", oninput: () => { c.title = name.value; edit(); } });
     clockBody(c, e, body);
+    body.append(area(c.text || "", { placeholder: "Add text", ariaLabel: NAMES[c.type] + " text" }, v => { c.text = v; edit(); }));
   } else if (c.type === "board") {
     const b = state.boards[c.target];
     body.append(el("button", { className: "open", textContent: b.deleted ? `Restore ${boardName(b)} (deleted)` : "Open " + boardName(b), onclick: linkTo(c.target) }));
@@ -491,6 +495,13 @@ function removeCard(id) {
 // Only start and end times are saved, so both keep counting while the app is closed.
 // Timer: total, left, end (set while running). Stopwatch: acc (time so far), start (set while running).
 const clocks = []; let clockWait, ringing = [];
+const isClock = c => c.type === "timer" || c.type === "stopwatch";
+// The text box shows up once the card is taller than its buttons need, and stays while it holds text.
+function fitText(e, c) {
+  const t = e.querySelector("textarea"); if (t === document.activeElement) return;
+  t.hidden = true; e.style.minHeight = "0"; const spare = (c.h || 0) - e.offsetHeight;
+  t.hidden = !c.text && spare < 32; e.style.minHeight = (c.h || 0) + "px";
+}
 const shownNow = () => preview === null ? Date.now() : board().history[preview].t;
 const timeLeft = (c, now) => c.end ? Math.max(0, c.end - now) : c.left;
 const timeRun = (c, now) => c.acc + (c.start ? Math.max(0, now - c.start) : 0);
@@ -691,13 +702,16 @@ function resize(ce, c, edge, o, dx, dy) {
   if (c.type === "image") { const byH = o.w + dh * o.ratio; if (tall && (!wide || Math.abs(byH - o.w) > Math.abs(w - o.w))) w = byH; }
   else if (tall) c.h = Math.round(Math.max(60, o.h + dh));
   c.w = Math.round(Math.max(180, w));
-  ce.style.width = c.w + "px"; ce.style.minHeight = (c.h || 0) + "px"; ce.querySelectorAll("textarea").forEach(grow);
+  ce.style.width = c.w + "px"; ce.style.minHeight = (c.h || 0) + "px"; if (isClock(c)) fitText(ce, c); ce.querySelectorAll("textarea").forEach(grow);
   if (edge.includes("w")) c.x = o.x + o.w - c.w;
   if (edge.includes("n")) c.y = o.y + o.h - ce.offsetHeight;
   ce.style.left = c.x + "px"; ce.style.top = c.y + "px";
 }
 
+// Titles, clock digits and clock text: dragging moves the card, a click without dragging starts typing.
+const softField = t => t !== document.activeElement && t.matches("input.name, .big, .timer textarea, .stopwatch textarea");
 const V = $("#view");
+V.addEventListener("mousedown", ev => { if (ev.button === 0 && softField(ev.target)) ev.preventDefault(); });
 V.addEventListener("pointermove", ev => {
   if (ev.buttons) return; const ce = ev.target.closest(".card"); if (ce) ce.dataset.edge = preview === null ? edgeAt(ce, ev) : "";
 });
@@ -706,8 +720,9 @@ V.addEventListener("pointerdown", ev => {
   const ce = ev.target.closest(".card"), v = view(), sx = ev.clientX, sy = ev.clientY;
   if (ce && ev.button === 0) {
     select(ce.dataset.id);
-    const edge = edgeAt(ce, ev);
-    if (!edge && ev.target.closest("input,textarea,button,a")) return;
+    const edge = edgeAt(ce, ev), field = !edge && softField(ev.target) ? ev.target : null;
+    if (!edge && !field && ev.target.closest("input,textarea,button,a")) return;
+    if (field) document.activeElement?.blur();
     flush();
     const c = board().cards.find(k => k.id === ce.dataset.id), o = measure(ce, c); let moved = false;
     ce.setPointerCapture(ev.pointerId); ce.style.zIndex = 9;
@@ -720,6 +735,7 @@ V.addEventListener("pointerdown", ev => {
     };
     ce.onpointerup = ce.onpointercancel = () => {
       ce.onpointermove = ce.onpointerup = ce.onpointercancel = null; ce.style.zIndex = "";
+      if (!moved && field?.matches("input, textarea")) { field.focus({ preventScroll: true }); if (!field.matches(".big")) field.setSelectionRange(field.value.length, field.value.length); }
       if (moved) change((edge ? "Resized " : "Moved ") + NAMES[c.type].toLowerCase(), () => { const a = board().cards; a.push(...a.splice(a.indexOf(c), 1)); });
     };
     return;
@@ -808,8 +824,8 @@ function toMarkdown(cards) {
     else if (c.type === "note") add("## Note", c.text);
     else if (c.type === "image") add("## Image", c.text ? `*Picture not included: ${c.text}*` : "*Picture not included*");
     else if (c.type === "link") add("## Link", safeUrl(c.url) ? `<${safeUrl(c.url)}>` : c.url);
-    else if (c.type === "timer") add("## " + (c.title || "Timer"), `${leftText(c, shownNow())} left of ${span(c.total / 1000)}`);
-    else if (c.type === "stopwatch") add("## " + (c.title || "Stopwatch"), runText(c, shownNow()));
+    else if (c.type === "timer") add("## " + (c.title || "Timer"), `${leftText(c, shownNow())} left of ${span(c.total / 1000)}` + (c.text ? "\n\n" + c.text : ""));
+    else if (c.type === "stopwatch") add("## " + (c.title || "Stopwatch"), runText(c, shownNow()) + (c.text ? "\n\n" + c.text : ""));
     else if (c.type === "board") add("## Board", boardName(state.boards[c.target]));
   }
   return out.join("\n\n") + "\n";
