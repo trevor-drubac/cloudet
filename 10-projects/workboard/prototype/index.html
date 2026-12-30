@@ -72,10 +72,12 @@ button:disabled { opacity: .4; cursor: default; }
 .card:is(.note, .diary, .timer, .stopwatch) textarea { flex: 1 0 auto; }
 .card:is(.timer, .stopwatch) .body, .card :is(input.name, .big):not(:focus) { cursor: move; } .card:is(.timer, .stopwatch) textarea { margin-top: 10px; }
 .card textarea { display: block; width: 100%; border: 0; background: none; resize: none; padding: 0; overflow: hidden; outline: none; }
+.card { --f: 14px; } .card :is(textarea, .rows), .card:is(.log, .tasks) .quick { font-size: var(--f); }
+.card .size { padding: 0 4px; font-size: 12px; font-weight: 600; white-space: nowrap; } .card .size:disabled { visibility: hidden; }
 .card .rows { list-style: none; margin: 0; padding: 0; }
 .card .rows li { display: flex; gap: 8px; align-items: flex-start; padding: 3px 0; }
 .rows time { color: var(--muted); font-variant-numeric: tabular-nums; }
-.rows input[type=checkbox] { margin: 4px 0 0; width: 15px; height: 15px; accent-color: var(--task); }
+.rows input[type=checkbox] { flex-shrink: 0; margin: calc(var(--f) * .75 - 7px) 0 0; width: 15px; height: 15px; accent-color: var(--task); }
 .rows .done { color: var(--muted); text-decoration: line-through; }
 .rows .x { opacity: 0; line-height: 21px; } .rows li:hover .x, .rows .x:focus-visible { opacity: 1; }
 .quick { width: 100%; margin-top: 6px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--canvas); }
@@ -425,7 +427,7 @@ function cardEl(c) {
   const edit = () => typed("Edited " + NAMES[c.type].toLowerCase(), c.id);
   const e = el("section", { className: `card ${c.type}${c.id === sel ? " sel" : ""}`, tabIndex: 0 });
   e.dataset.id = c.id; e.setAttribute("aria-label", NAMES[c.type]);
-  e.style.cssText = `left:${c.x}px;top:${c.y}px;width:${c.w}px;min-height:${c.h || 0}px`;
+  e.style.cssText = `left:${c.x}px;top:${c.y}px;width:${c.w}px;min-height:${c.h || 0}px;--f:${c.f || 14}px`;
   let name = el("span", { className: "name", textContent: NAMES[c.type] }), extra = [];
   const body = el("div", { className: "body" });
   const x = (label, fn) => el("button", { className: "x", textContent: "×", title: label, ariaLabel: label, onclick: fn });
@@ -478,8 +480,20 @@ function cardEl(c) {
     const b = state.boards[c.target];
     body.append(el("button", { className: "open", textContent: b.deleted ? `Restore ${boardName(b)} (deleted)` : "Open " + boardName(b), onclick: linkTo(c.target) }));
   }
+  if (hasText(c)) for (const [d, text, title] of [[-1, "A−", "Smaller text (Ctrl+Shift+,)"], [1, "A+", "Larger text (Ctrl+Shift+.)"]])
+    extra.push(el("button", { className: "x size", textContent: text, title, ariaLabel: title, disabled: !nextSize(c, d), onclick: () => setSize(c, d) }));
   e.append(el("header", {}, name, ...extra, x("Delete " + NAMES[c.type].toLowerCase(), () => removeCard(c.id))), body);
   return e;
+}
+const SIZES = [12, 14, 16, 18, 20, 24, 28, 32, 40, 48, 64];
+const hasText = c => c.type !== "link" && c.type !== "board";
+const nextSize = (c, d) => SIZES[SIZES.indexOf(c.f || 14) + d];
+// Changes the card in place, so that you can keep typing.
+function setSize(c, d) {
+  const f = nextSize(c, d), e = $(`[data-id="${c.id}"]`); if (!f || !hasText(c)) return;
+  flush(); c.f = f; e.style.setProperty("--f", f + "px"); if (isClock(c)) fitText(e, c); growAll(e.querySelectorAll("textarea"));
+  e.querySelectorAll(".size").forEach((b, i) => b.disabled = !nextSize(c, i ? 1 : -1));
+  record("Changed the text size", "text" + c.id); drawMap();
 }
 function safeUrl(s) {
   s = s.trim(); if (!s) return null;
@@ -711,7 +725,7 @@ function resize(ce, c, edge, o, dx, dy) {
 // Titles, clock digits and clock text: dragging moves the card, a click without dragging starts typing.
 const softField = t => t !== document.activeElement && t.matches("input.name, .big, .timer textarea, .stopwatch textarea");
 const V = $("#view");
-V.addEventListener("mousedown", ev => { if (ev.button === 0 && softField(ev.target)) ev.preventDefault(); });
+V.addEventListener("mousedown", ev => { if (ev.button === 0 && (softField(ev.target) || ev.target.closest(".size"))) ev.preventDefault(); });
 V.addEventListener("pointermove", ev => {
   if (ev.buttons) return; const ce = ev.target.closest(".card"); if (ce) ce.dataset.edge = preview === null ? edgeAt(ce, ev) : "";
 });
@@ -847,7 +861,7 @@ async function toCanvas(picked) {
       if (o.matches(".name")) return n.replaceWith(el("span", { className: "name", textContent: t || o.placeholder }));
       if (o.matches(".quick") && !b.e.matches(".link") || !t) return n.remove();
       const d = el("div", { className: o.matches(".quick") ? "" : o.className, textContent: t });
-      d.style.cssText = "width:100%;min-width:0;white-space:pre-wrap;overflow-wrap:break-word"; n.replaceWith(d);
+      d.style.cssText = "width:100%;min-width:0;white-space:pre-wrap;overflow-wrap:break-word" + (o.matches("textarea") ? ";font-size:var(--f)" : ""); n.replaceWith(d);
     });
     c.querySelectorAll(".x,a,.clock").forEach(n => n.remove());
     c.querySelectorAll(".open").forEach(n => n.replaceWith(el("div", { textContent: clean(n.textContent.replace(/^Open /, "").replace(/^Restore /, "")) })));
@@ -897,6 +911,9 @@ addEventListener("keydown", ev => {
   if (mod && (k === "z" || k === "y")) {
     if (ev.target.matches?.(".quick") && ev.target.value && !ev.target.closest(".link")) return;   // unsent text: normal text undo
     ev.preventDefault(); return k === "y" || ev.shiftKey ? redo() : undo();
+  }
+  if (mod && ev.shiftKey && sel && preview === null && (ev.code === "Period" || ev.code === "Comma")) {
+    ev.preventDefault(); return setSize(board().cards.find(c => c.id === sel), ev.code === "Period" ? 1 : -1);
   }
   if (ev.key === "Escape" && !$("#pick").hidden) return endPick();
   if (ev.key === "Escape" && !$("#exp").hidden) return showExport(false);

@@ -50,6 +50,7 @@ Goals to measure on every release, not results. They are for Windows and Linux; 
 - [ ] Note, to-do, image and link cards
 - [ ] Drag cards, resize them from any edge or corner, and group them in columns
 - [ ] Timer and stopwatch cards that keep counting while the app is closed
+- [ ] Choose the text size of each card
 - [ ] Project boards, and boards inside boards
 - [ ] Undo and redo
 - [ ] Version history: preview and restore any card or board, including deleted ones
