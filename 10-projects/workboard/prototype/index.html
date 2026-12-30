@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <!-- Blocks every network request: the prototype is fully local. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:">
 <title>Workboard prototype</title>
@@ -142,13 +142,41 @@ input.big:not(:read-only):hover { background: var(--hover); }
 @media (prefers-color-scheme: dark) { .primary { color: #0d1a2b; } }
 [hidden] { display: none !important; }
 @media (max-width: 1420px) { #map { bottom: 72px; } }
-@media (max-width: 760px) { body { grid-template-columns: 1fr; } #side { display: none; } #status, .zoom, #map, #mapBtn { display: none; } }
+/* Phones and folded screens: the board list slides in, and the buttons wrap. */
+#menuBtn, #shade { display: none; }
+body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+@media (max-width: 900px) {
+  body { grid-template-columns: 100%; background: var(--panel); } #view { background-color: var(--canvas); }
+  #menuBtn { display: block; }
+  #side { position: fixed; z-index: 41; left: 0; top: 0; bottom: 0; width: min(290px, 84vw); visibility: hidden; transform: translateX(-100%); transition: transform .16s, visibility .16s;
+    padding: calc(14px + env(safe-area-inset-top)) 10px calc(14px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left)); }
+  .side-open #side { visibility: visible; transform: none; }
+  .side-open #shade { display: block; position: fixed; inset: 0; z-index: 40; background: rgb(0 0 0 / .4); }
+  #bar { flex-wrap: wrap; gap: 2px; padding: 4px 6px; } #bar button { padding-inline: 8px; } #title { flex: 1 1 150px; } #del { display: none; }
+  #add { left: 8px; right: 8px; transform: none; margin: auto; width: fit-content; max-width: calc(100% - 16px); flex-wrap: wrap; justify-content: center; }
+  #status { position: fixed; z-index: 30; left: 50%; bottom: calc(80px + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: 88vw; margin: 0; padding: 7px 13px; overflow: hidden; text-overflow: ellipsis; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); pointer-events: none; }
+  #status:not(.told, .bad) { display: none; }
+  #banner { right: 12px; flex-wrap: wrap; } #hist { max-height: 60%; bottom: auto; } #exp { max-height: calc(100% - 24px); overflow-y: auto; }
+  #linkHint { max-width: calc(100% - 16px); }
+}
+@media (max-width: 680px) { #map { bottom: 120px; } #status { bottom: calc(124px + env(safe-area-inset-bottom)); } }
+@media (max-width: 600px) { .zoom { display: none; } #title { flex-basis: calc(100% - 160px); } #map { width: 150px; } #map canvas { height: 90px; } }
+/* Fingers need larger targets, and have no hover. */
+@media (pointer: coarse) {
+  #view .card, #view .card * { touch-action: none; }
+  #bar button, #side button, #add button, #menu button, #exp button, #ring button, #linkHint button, #linkTool button, #hist li button { min-height: 42px; }
+  #side .item .more { opacity: 1; min-width: 42px; } #exp label { padding: 8px 0; } #linkTool input { font-size: 16px; }
+  .card > header { padding-top: 9px; } .card .x { padding: 6px 9px; } .card .size { padding: 6px 7px; } .card.sel .rows .x { opacity: 1; } .rows .x { padding: 0 9px; }
+  .rows input[type=checkbox] { width: 20px; height: 20px; margin-top: calc(var(--f) * .75 - 10px); } .clock button { min-height: 40px; }
+  .links .hit { stroke-width: 30; }
+}
 </style>
 </head>
 <body>
-<nav id="side" aria-label="Boards"></nav>
+<nav id="side" aria-label="Boards"></nav><div id="shade"></div>
 <div id="main">
   <div id="bar">
+    <button id="menuBtn" aria-label="Boards" aria-controls="side" aria-expanded="false">☰</button>
     <button id="prev" title="Previous day" aria-label="Previous day">‹</button>
     <button id="today">Today</button>
     <button id="next" title="Next day" aria-label="Next day">›</button>
@@ -309,7 +337,9 @@ const undo = () => step("undo", "redo", "Undid a change");
 const redo = () => step("redo", "undo", "Redid a change");
 
 /* ---------- Navigation ---------- */
+function openSide(on) { document.body.classList.toggle("side-open", on); $("#menuBtn").setAttribute("aria-expanded", on); }
 function go(id) {
+  openSide(false);
   flush(); if (state.boards[id].closed) { delete state.boards[id].closed; save(); }
   cur = id; sel = null; preview = null; endLink(); selectLink(null); ses(); render(); applyView();
 }
@@ -323,7 +353,10 @@ const boardName = b => b.date ? dateName(b.date, { weekday: "long", day: "numeri
 /* ---------- Renaming, closing, deleting and restoring boards ---------- */
 let trashOpen = false, closedOpen = false, renaming = null;
 const linkTo = id => () => state.boards[id].deleted ? restoreBoard(id) : go(id);
-function say(text) { if (!saveFailed) $("#status").textContent = text; }
+let told; function say(text) {
+  if (saveFailed) return; $("#status").textContent = text;
+  $("#status").classList.add("told"); clearTimeout(told); told = setTimeout(() => $("#status").classList.remove("told"), 3500);   // small screens only show it briefly
+}
 const itemButton = id => $(`#side [data-board="${id}"] button`);
 function deleteBoard(id = cur) {
   const b = state.boards[id]; if (b.date || (id === cur && preview !== null)) return;
@@ -810,7 +843,7 @@ function add(type, data = {}, at = spot()) {
   if (preview !== null) return;
   const c = { id: uid(), type, w: 260, ...at, ...({ note: { text: "" }, tasks: { title: "", items: [] }, link: { url: "" }, timer: { title: "", total: 1500000, left: 1500000, end: null }, stopwatch: { title: "", acc: 0, start: null }, idea: { text: "", parent: null, f: 20, w: 154 } }[type] || {}), ...data };
   change("Added " + NAMES[type].toLowerCase(), () => { if (type === "board") { c.target = newBoard(uid(), data.title || "New board", []).id; } board().cards.push(c); sel = c.id; });
-  if (type === "idea") say("Tab adds a branch, Enter adds one next to it");
+  if (type === "idea") say(matchMedia("(pointer: coarse)").matches ? "Use + Branch to add ideas" : "Tab adds a branch, Enter adds one next to it");
   $(`[data-id="${c.id}"]`).querySelector("textarea, .quick, .open, input.big, [data-b=main]")?.focus({ preventScroll: true });
 }
 async function addImage(file, at) {
@@ -915,8 +948,44 @@ function resize(ce, c, edge, o, dx, dy) {
 }
 
 // Titles, clock digits and clock text: dragging moves the card, a click without dragging starts typing.
-const softField = t => t !== document.activeElement && t.matches("input.name, .big, .timer textarea, .stopwatch textarea, .idea textarea");
+// With a finger this goes for all text in a card, because the header alone is hard to hit.
+const softField = (t, touch) => t !== document.activeElement && t.matches(touch ? ".card textarea, .card input:not([type=checkbox])" : "input.name, .big, .timer textarea, .stopwatch textarea, .idea textarea");
 const V = $("#view");
+// Two fingers zoom and move the board. "abort" puts back what the first finger had started.
+const fingers = new Map(); let pinch = null, abort = null;
+const spread = () => { const [a, b] = [...fingers.values()]; return { d: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+addEventListener("pointerdown", ev => {
+  if (ev.pointerType !== "touch") return;
+  if (ev.isPrimary) { fingers.clear(); pinch = null; }
+  if (!V.contains(ev.target) || ev.target.closest("#add,#hist,#banner,#map,#exp,#pick,#ring,#linkHint,#linkTool")) return;
+  fingers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+  if (fingers.size < 2) return;
+  ev.stopImmediatePropagation(); if (fingers.size > 2) return;
+  abort?.(); abort = null; endLink(); for (const id of fingers.keys()) try { V.setPointerCapture(id); } catch {}
+  pinch = spread();
+}, true);
+addEventListener("pointermove", ev => {
+  const f = fingers.get(ev.pointerId); if (!f) return; f.x = ev.clientX; f.y = ev.clientY;
+  if (!pinch) return;
+  ev.stopImmediatePropagation(); if (fingers.size !== 2) return;
+  const s = spread(), r = V.getBoundingClientRect(), v = view();
+  v.x += s.x - pinch.x; v.y += s.y - pinch.y; zoom(s.d / pinch.d, s.x - r.left, s.y - r.top); pinch = s;
+}, true);
+for (const type of ["pointerup", "pointercancel"]) addEventListener(type, ev => {
+  if (!fingers.delete(ev.pointerId) || !pinch) return;
+  ev.stopImmediatePropagation(); if (!fingers.size) pinch = null;      // the finger that stays down does nothing more
+}, true);
+// The first tap on a card only selects it: its buttons are not visible before that.
+let unseen = false;
+V.addEventListener("pointerdown", ev => { const c = ev.target.closest(".card"); unseen = ev.pointerType === "touch" && !!c && !c.matches(".sel") && !!ev.target.closest(".x"); }, true);
+V.addEventListener("click", ev => { if (unseen && ev.detail && ev.target.closest(".x")) { ev.preventDefault(); ev.stopImmediatePropagation(); } unseen = false; }, true);
+// Keeps the field you type in above the on-screen keyboard.
+function aboveKeyboard() {
+  const f = document.activeElement, s = visualViewport; if (!s || !f?.closest?.("#board .card") || !editing(f)) return;
+  const r = f.getBoundingClientRect(), top = V.getBoundingClientRect().top + 50, low = s.offsetTop + s.height - 16;
+  const by = r.bottom > low ? Math.max(low - r.bottom, top - r.top) : r.top < top - 50 ? top - r.top : 0; if (by) { view().y += by; applyView(); }
+}
+if (matchMedia("(pointer: coarse)").matches) { visualViewport?.addEventListener("resize", aboveKeyboard); V.addEventListener("focusin", () => setTimeout(aboveKeyboard, 350)); }
 V.addEventListener("mousedown", ev => { if (ev.button === 0 && (softField(ev.target) || ev.target.closest(".size"))) ev.preventDefault(); });
 // While connecting, a press on a card picks it and does nothing else.
 V.addEventListener("pointerdown", ev => {
@@ -945,12 +1014,18 @@ V.addEventListener("pointerdown", ev => {
   const ce = ev.target.closest(".card"), v = view(), sx = ev.clientX, sy = ev.clientY;
   if (ce && ev.button === 0) {
     select(ce.dataset.id);
-    const edge = edgeAt(ce, ev), field = !edge && softField(ev.target) ? ev.target : null;
-    if (!edge && !field && ev.target.closest("input,textarea,button,a")) return;
+    const edge = edgeAt(ce, ev), field = !edge && softField(ev.target, ev.pointerType === "touch") ? ev.target : null;
+    if (!edge && !field && ev.target.closest("input,textarea,button,a")) return abort = null;
     if (field) document.activeElement?.blur();
     flush();
     const c = board().cards.find(k => k.id === ce.dataset.id), o = measure(ce, c); let moved = false;
     const group = c.type === "idea" ? family(c).map(k => ({ k, x: k.x, y: k.y, e: $(`[data-id="${k.id}"]`) })) : null; let over = null;
+    const was = { ...c };
+    abort = () => {
+      ce.onpointermove = ce.onpointerup = ce.onpointercancel = null; over?.classList.remove("drop"); if (!moved) return;
+      if (group) for (const g of group) { g.k.x = g.x; g.k.y = g.y; } else { Object.assign(c, { x: was.x, y: was.y, w: was.w }); was.h === undefined ? delete c.h : c.h = was.h; }
+      render();
+    };
     ce.setPointerCapture(ev.pointerId); ce.style.zIndex = 9;
     ce.onpointermove = m => {
       const dx = (m.clientX - sx) / v.z, dy = (m.clientY - sy) / v.z;
@@ -964,7 +1039,7 @@ V.addEventListener("pointerdown", ev => {
       drawMap();
     };
     ce.onpointerup = ce.onpointercancel = () => {
-      ce.onpointermove = ce.onpointerup = ce.onpointercancel = null; ce.style.zIndex = "";
+      ce.onpointermove = ce.onpointerup = ce.onpointercancel = null; ce.style.zIndex = ""; abort = null;
       if (!moved && field?.matches("input, textarea")) { field.focus({ preventScroll: true }); if (!field.matches(".big")) field.setSelectionRange(field.value.length, field.value.length); }
       if (moved && group) c.parent ? dropIdea(c, over && board().cards.find(k => k.id === over.dataset.id)) : change("Moved the mind map", () => {});
       else if (moved) change((edge ? "Resized " : "Moved ") + NAMES[c.type].toLowerCase(), () => { const a = board().cards; a.push(...a.splice(a.indexOf(c), 1)); });
@@ -974,7 +1049,7 @@ V.addEventListener("pointerdown", ev => {
   select(null); document.activeElement?.blur(); getSelection().removeAllRanges();
   const ox = v.x, oy = v.y; V.setPointerCapture(ev.pointerId); V.classList.add("panning");
   V.onpointermove = m => { v.x = ox + m.clientX - sx; v.y = oy + m.clientY - sy; applyView(); };
-  V.onpointerup = V.onpointercancel = () => { V.onpointermove = V.onpointerup = V.onpointercancel = null; V.classList.remove("panning"); };
+  V.onpointerup = V.onpointercancel = abort = () => { V.onpointermove = V.onpointerup = V.onpointercancel = abort = null; V.classList.remove("panning"); };
 });
 V.addEventListener("wheel", ev => {
   if (ev.target.closest("#hist")) return;
@@ -1040,10 +1115,18 @@ async function exportCards(type, diary, area) {
       if (scale < 1) note = " at reduced size, because the board is very large";
     }
     const name = (board().date ? "Workboard " + board().date : shownTitle().replace(/[<>:"/\\|?*\x00-\x1f]/g, " ").trim().replace(/[. ]+$/, "").slice(0, 80) || "Board") + (area ? " (part)" : "") + "." + type;
+    if (window.AndroidFiles) return await saveOnAndroid(name, blob, note);
     const url = URL.createObjectURL(blob); el("a", { href: url, download: name }).click(); setTimeout(() => URL.revokeObjectURL(url), 30000);
     say(`Exported "${name}"${note}`);
   } catch (err) { console.error(err); say("The export failed. Try another file type."); $("#status").classList.add("bad"); }
 }
+// The Android app opens the phone's own "save as" screen (MainActivity.kt) and then calls androidSaved.
+let androidNote = "";
+async function saveOnAndroid(name, blob, note) {
+  const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.slice(r.result.indexOf(",") + 1)); r.onerror = no; r.readAsDataURL(blob); });
+  androidNote = note; AndroidFiles.save(name, blob.type, data);
+}
+window.androidSaved = result => say(result === "ok" ? "Exported" + androidNote : result === "cancelled" ? "Export cancelled" : "The file could not be saved");
 function toMarkdown(cards) {
   const b = board(), title = shownTitle(), nest = s => s.replace(/\n/g, "\n  "), out = [`---\ntitle: ${JSON.stringify(title)}${b.date ? "\ndate: " + b.date : ""}\n---`, "# " + title];
   // Top to bottom, then left to right. Cards that start at about the same height count as one row.
@@ -1114,6 +1197,7 @@ function toPdf(jpeg, w, h, pt) {
 }
 
 /* ---------- Buttons and keys ---------- */
+$("#menuBtn").onclick = () => openSide(true); $("#shade").onclick = () => openSide(false);
 $("#prev").onclick = () => shiftDay(-1); $("#next").onclick = () => shiftDay(1);
 $("#today").onclick = () => go(ensureDay(iso(new Date())));
 $("#del").onclick = () => deleteBoard(); $("#undo").onclick = undo; $("#redo").onclick = redo;
@@ -1141,6 +1225,7 @@ addEventListener("keydown", ev => {
   }
   if (linking && ev.key === "Escape") return endLink();
   if (linking && ev.key === "Enter" && ev.target.matches?.(".card")) { ev.preventDefault(); return pickForLink(ev.target.dataset.id); }
+  if (ev.key === "Escape" && document.body.matches(".side-open")) return openSide(false);
   if (ev.key === "Escape" && !$("#pick").hidden) return endPick();
   if (ev.key === "Escape" && !$("#exp").hidden) return showExport(false);
   if (ev.key === "Escape") { if (preview !== null) { preview = null; render(); } else document.activeElement?.blur(); return; }
@@ -1171,7 +1256,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) flush
 // Two open tabs would overwrite each other, so the older one follows the newer.
 addEventListener("storage", ev => { if (ev.key === KEY && ev.newValue) { state = JSON.parse(ev.newValue); for (const k in session) delete session[k]; if (!state.boards[cur] || state.boards[cur].deleted) cur = ensureDay(iso(new Date())); pending = null; preview = null; renaming = null; render(); } });
 
-try { if (localStorage.getItem(KEY + "-map") === "0") showMap(false); } catch {}
+try { const m = localStorage.getItem(KEY + "-map"); if (m === "0" || (!m && innerWidth <= 600)) { showMap(false); if (!m) localStorage.removeItem(KEY + "-map"); } } catch {}
 try { state = JSON.parse(localStorage.getItem(KEY)); } catch { state = null; }
 if (!state?.boards) { seed(); save(); }
 go(ensureDay(iso(new Date())));

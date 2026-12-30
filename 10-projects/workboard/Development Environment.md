@@ -1,7 +1,7 @@
 ---
 title: Development Environment
 aliases: [Dev setup, Build environment, Tauri setup, Rust setup]
-tags: [project, workboard, environment, configuration, setup, windows, rust, cargo, tauri, webview2, cpp-build-tools, performance]
+tags: [project, workboard, environment, configuration, setup, windows, rust, cargo, tauri, android, webview2, cpp-build-tools, performance]
 created: 2026-12-29
 status: active
 ---
@@ -9,7 +9,7 @@ status: active
 # Development Environment
 
 > [!abstract] What this note is
-> What is installed to build Workboard on Windows, how it is configured, how to build and measure the app, and how to remove it all again. The plan is in [[Workboard Roadmap]].
+> What is installed to build Workboard on Windows (for Windows and Android), how it is configured, how to build and measure the app, and how to remove it all again. The plan is in [[Workboard Roadmap]].
 
 ## Installed on Windows
 #environment #windows
@@ -24,7 +24,20 @@ status: active
 | Tauri command-line tool | 2.13.1 | cargo | Icons, development mode, later Android |
 | WebView2 | 159.0.4402.78 | included with Windows 11 | Shows the app's screens |
 
-Node.js is not needed.
+For Android, installed 2026-12-30 in `%LOCALAPPDATA%\Android`, without administrator rights:
+#android
+
+| Tool | Version | From | Purpose |
+| ---- | ------- | ---- | ------- |
+| Java (Eclipse Temurin JDK) | 17.0.21.1 | adoptium.net | Runs the Android build |
+| Android command-line tools | 24.0 | Google | Installs the packages below |
+| Android platforms | 37.0 and 36 | Google | Android's own interfaces |
+| Android build tools | 36.0.0 | Google | Packs and signs the app |
+| Android NDK | 29.0.14206865 (r29) | Google | Compiles the Rust part |
+| Rust target | `aarch64-linux-android` | rustup | 64-bit ARM phones |
+| Gradle | 9.9.2 | gradle.org, by the first build | Android's build program |
+
+Android Studio and Node.js are not needed.
 
 ## Configuration
 #configuration
@@ -33,6 +46,9 @@ Node.js is not needed.
 - **PATH:** rustup added `%USERPROFILE%\.cargo\bin` to the user `PATH`. Terminals that were already open need a restart.
 - **Build Tools components:** `Microsoft.VisualStudio.Component.VC.Tools.x86.x64` and `Microsoft.VisualStudio.Component.Windows11SDK.26100` only.
 - **App settings:** `app/src-tauri/tauri.conf.json` (window, screens folder) and `app/src-tauri/Cargo.toml` (packages, small release build).
+- **Android variables:** `JAVA_HOME`, `ANDROID_HOME` and `NDK_HOME` are set only inside `app/build-android.ps1`, not for the whole computer.
+- **Android settings:** `app/src-tauri/tauri.android.conf.json` (shows the prototype board) and the Android project in `app/src-tauri/gen/android/`. In that project, `MainActivity.kt` saves exports and keeps clear of the keyboard and status bar, and `AndroidManifest.xml` turns cloud backup off.
+- **Android signing:** test builds use this computer's debug key, `%USERPROFILE%\.android\debug.keystore`. An app built on another computer can't update it, only replace it, and that deletes its boards. A real release needs its own key, kept out of Git.
 - **Not in Git:** the build output in `app/src-tauri/target/`. It can grow to several GB; `cargo clean` empties it.
 
 ### Install again on another Windows computer
@@ -62,6 +78,8 @@ Run these in `10-projects/workboard/app/src-tauri`:
 | `cargo clippy` | Checks the code |
 | `cargo clean` | Deletes the build output to free disk space |
 
+For Android, in `10-projects/workboard/app`: `.\build-android.ps1` makes `src-tauri/target/workboard-android.apk`. Copy it to the phone and open it there.
+
 In `10-projects/workboard/app`, `.\measure.ps1` measures the release build in about a minute.
 
 ## Measurements
@@ -86,12 +104,13 @@ Release build on 2026-12-29, on one Windows 11 computer (8 logical processors, 6
 
 - Rust and the Tauri tool: `rustup self uninstall`
 - Build Tools: Windows Settings, Installed apps, Visual Studio Build Tools 2022
+- Android tools: delete `%LOCALAPPDATA%\Android`, `%USERPROFILE%\.gradle` and `%USERPROFILE%\.android\debug.keystore`, then run `rustup target remove aarch64-linux-android`
 - Data saved by the test app: `%LOCALAPPDATA%\org.workboard.test`
 
 ## Not set up yet
 
 - **Linux:** needs a Linux computer or virtual machine with WebKitGTK.
-- **Android:** needs Android Studio with the SDK and NDK, and about 10 GB or more of disk space (estimate).
+- **Android emulator:** not installed, so Android builds are tested on a real phone.
 
 ## Related
 

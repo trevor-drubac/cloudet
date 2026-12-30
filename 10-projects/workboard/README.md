@@ -107,7 +107,7 @@ Only needed to build Workboard, not to use it. See the [Tauri prerequisites guid
 - **All platforms:** [Rust](https://www.rust-lang.org/tools/install), stable toolchain
 - **Windows:** Microsoft C++ Build Tools and WebView2 (included with Windows 11)
 - **Linux:** WebKitGTK and build essentials
-- **Android:** Android Studio with the Android SDK and NDK
+- **Android:** Java 17, the Android SDK and the NDK (see [how it is set up](Development%20Environment.md))
 
 See [Development Environment](Development%20Environment.md) for exact versions, setup and build commands.
 
