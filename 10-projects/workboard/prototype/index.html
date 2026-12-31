@@ -161,6 +161,9 @@ body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-are
 }
 @media (max-width: 680px) { #map { bottom: 120px; } #status { bottom: calc(124px + env(safe-area-inset-bottom)); } }
 @media (max-width: 600px) { .zoom { display: none; } #title { flex-basis: calc(100% - 160px); } #map { width: 150px; } #map canvas { height: 90px; } }
+/* While the on-screen keyboard is open, the space goes to the card. */
+.typing :is(#add, #map, #menuBtn, #prev, #today, #next, #history, #export, #mapBtn, .zoom) { display: none; }
+.typing #title { flex: 1 1 60px; } .typing #status { bottom: 12px; }
 /* Fingers need larger targets, and have no hover. */
 @media (pointer: coarse) {
   #view .card, #view .card * { touch-action: none; }
@@ -979,13 +982,29 @@ for (const type of ["pointerup", "pointercancel"]) addEventListener(type, ev => 
 let unseen = false;
 V.addEventListener("pointerdown", ev => { const c = ev.target.closest(".card"); unseen = ev.pointerType === "touch" && !!c && !c.matches(".sel") && !!ev.target.closest(".x"); }, true);
 V.addEventListener("click", ev => { if (unseen && ev.detail && ev.target.closest(".x")) { ev.preventDefault(); ev.stopImmediatePropagation(); } unseen = false; }, true);
-// Keeps the field you type in above the on-screen keyboard.
-function aboveKeyboard() {
-  const f = document.activeElement, s = visualViewport; if (!s || !f?.closest?.("#board .card") || !editing(f)) return;
-  const r = f.getBoundingClientRect(), top = V.getBoundingClientRect().top + 50, low = s.offsetTop + s.height - 16;
-  const by = r.bottom > low ? Math.max(low - r.bottom, top - r.top) : r.top < top - 50 ? top - r.top : 0; if (by) { view().y += by; applyView(); }
+// Top and bottom, on the screen, of the line with the text cursor.
+function caretLine(f) {
+  const r = f.getBoundingClientRect(); if (!f.matches("textarea")) return [r.top, r.bottom];
+  const s = getComputedStyle(f), m = el("div", { textContent: f.value.slice(0, f.selectionEnd) + "\u200b" }), z = r.width / f.offsetWidth || 1;
+  m.style.cssText = `position:absolute;visibility:hidden;left:0;top:0;width:${f.clientWidth}px;font:${s.font};padding:${s.padding};white-space:pre-wrap;overflow-wrap:${s.overflowWrap === "normal" ? "break-word" : s.overflowWrap}`;
+  document.body.append(m); const h = m.offsetHeight; m.remove();
+  return [r.top + (h - parseFloat(s.lineHeight)) * z, r.top + h * z];
 }
-if (matchMedia("(pointer: coarse)").matches) { visualViewport?.addEventListener("resize", aboveKeyboard); V.addEventListener("focusin", () => setTimeout(aboveKeyboard, 350)); }
+// Keeps the line you type on in view, above the on-screen keyboard. "all" also tries to show the whole field and its header.
+function followTyping(all) {
+  const f = document.activeElement; if (!f?.closest?.("#board .card") || !editing(f)) return;
+  const v = V.getBoundingClientRect(), r = f.getBoundingClientRect(), top = v.top + 50, low = Math.min(v.bottom, visualViewport.offsetTop + visualViewport.height) - 14, [a, b] = caretLine(f);
+  let y = 0, x = 0;
+  if (all) { y = r.bottom > low ? Math.max(low - r.bottom, top - r.top) : r.top < top ? top - r.top : 0; x = r.left < v.left + 14 || r.width > v.width - 28 ? v.left + 14 - r.left : Math.min(0, v.right - 14 - r.right); }
+  if (b + y > low) y = low - b; else if (a + y < v.top + 8) y = v.top + 8 - a;
+  if (x || y) { view().x += x; view().y += y; applyView(); }
+}
+if (matchMedia("(pointer: coarse)").matches) {
+  visualViewport?.addEventListener("resize", () => followTyping(true));
+  V.addEventListener("focusin", () => setTimeout(followTyping, 350, true)); V.addEventListener("input", () => followTyping());
+}
+// The Android app calls this when the on-screen keyboard opens or closes (MainActivity.kt).
+window.androidKeyboard = on => { document.body.classList.toggle("typing", on); followTyping(true); };
 V.addEventListener("mousedown", ev => { if (ev.button === 0 && (softField(ev.target) || ev.target.closest(".size"))) ev.preventDefault(); });
 // While connecting, a press on a card picks it and does nothing else.
 V.addEventListener("pointerdown", ev => {

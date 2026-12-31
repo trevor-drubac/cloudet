@@ -15,6 +15,7 @@ import kotlin.concurrent.thread
 
 class MainActivity : TauriActivity() {
   private var web: WebView? = null
+  private var keyboard = false
 
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
@@ -23,6 +24,11 @@ class MainActivity : TauriActivity() {
     ViewCompat.setOnApplyWindowInsetsListener(findViewById<View>(android.R.id.content)) { view, insets ->
       val i = insets.getInsets(Type.systemBars() or Type.displayCutout() or Type.ime())
       view.setPadding(i.left, i.top, i.right, i.bottom)
+      val open = insets.isVisible(Type.ime())
+      if (open != keyboard) {
+        keyboard = open
+        web?.evaluateJavascript("window.androidKeyboard?.($open)", null)
+      }
       WindowInsetsCompat.CONSUMED
     }
   }
