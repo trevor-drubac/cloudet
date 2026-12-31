@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Neverhood player</string>
+    <string name="intro">This app plays your own copy of The Neverhood (the English Windows CD). It contains no game files.\n\nChoose a disc image (.iso, or the .bin of a .bin/.cue pair), a .zip of the CD, or a folder that holds the CD\'s DATA and SETUP folders. It is copied into the app once and needs about 650 MB.</string>
+    <string name="pick_file">Choose ISO, BIN or ZIP</string>
+    <string name="pick_folder">Choose folder</string>
+    <string name="copying">Copying %1$s\n%2$d MB so far. Keep this screen open.</string>
+    <string name="failed">That did not work: %1$s</string>
+    <string name="not_game">no DATA/A.BLB, DATA/HD.BLB, DATA/T.BLB, SETUP/NHC.EXE and SETUP/SMACKW32.DLL found. Is it the English Windows CD?</string>
+    <string name="esc">Esc</string>
+    <string name="keyboard">Keyboard</string>
+</resources>
