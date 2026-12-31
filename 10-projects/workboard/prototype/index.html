@@ -4,23 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <!-- Blocks every network request: the prototype is fully local. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; connect-src ipc: http://ipc.localhost">
 <title>Workboard prototype</title>
 <style>
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --canvas: #e9edf0; --dot: #c6ced4; --panel: #f8fafb; --card: #ffffff;
   --text: #1b2429; --muted: #5b6970; --line: #d3dadf; --hover: #e6ebee;
   --focus: #1f6feb; --work: #1c6e8c; --task: #3c7a3f; --diary: #8a4b78; --plain: #66747c; --time: #9a5b13; --on: #ffffff;
   --shadow: 0 1px 2px rgb(20 35 45 / .12), 0 3px 10px rgb(20 35 45 / .07);
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --canvas: #161b1e; --dot: #2c353a; --panel: #1d2327; --card: #252c31;
-    --text: #e6ebee; --muted: #9dabb2; --line: #39444a; --hover: #2f383d;
-    --focus: #6aa8ff; --work: #63b7d4; --task: #82c285; --diary: #d294bf; --plain: #a0afb7; --time: #e0a85c; --on: #0d1a2b;
-    --shadow: 0 1px 3px rgb(0 0 0 / .4);
-  }
+:root[data-theme=dark] {
+  color-scheme: dark;
+  --canvas: #161b1e; --dot: #2c353a; --panel: #1d2327; --card: #252c31;
+  --text: #e6ebee; --muted: #9dabb2; --line: #39444a; --hover: #2f383d;
+  --focus: #6aa8ff; --work: #63b7d4; --task: #82c285; --diary: #d294bf; --plain: #a0afb7; --time: #e0a85c; --on: #0d1a2b;
+  --shadow: 0 1px 3px rgb(0 0 0 / .4);
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
@@ -46,6 +45,8 @@ button:disabled { opacity: .4; cursor: default; }
 #menu button { display: block; width: 100%; text-align: left; }
 #side .foot { margin-top: auto; padding: 16px 9px 0; font-size: 12px; color: var(--muted); }
 #side .foot button { padding: 4px 0; font-size: 12px; text-decoration: underline; }
+#side .theme { display: flex; align-items: center; gap: 2px; margin-bottom: 12px; } #side .theme span { flex: 1; }
+#side .theme button { width: auto; padding: 4px 9px; text-align: center; text-decoration: none; } #side .theme button[aria-pressed=true] { background: var(--hover); color: var(--text); font-weight: 600; }
 
 #main { display: grid; grid-template-rows: auto 1fr; min-width: 0; min-height: 0; }
 #bar { display: flex; align-items: center; gap: 4px; padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--line); min-width: 0; }
@@ -138,8 +139,7 @@ input.big:not(:read-only):hover { background: var(--hover); }
 #map canvas { display: block; width: 100%; height: 120px; border-radius: 6px; background: var(--canvas); cursor: pointer; touch-action: none; }
 #map button { width: 100%; margin-top: 4px; padding: 2px; font-size: 12px; }
 #mapBtn[aria-pressed=true] { background: var(--hover); }
-.primary { background: var(--focus); color: #fff; } .primary:hover:not(:disabled) { background: var(--focus); filter: brightness(1.1); }
-@media (prefers-color-scheme: dark) { .primary { color: #0d1a2b; } }
+.primary { background: var(--focus); color: var(--on); } .primary:hover:not(:disabled) { background: var(--focus); filter: brightness(1.1); }
 [hidden] { display: none !important; }
 @media (max-width: 1420px) { #map { bottom: 72px; } }
 /* Phones and folded screens: the board list slides in, and the buttons wrap. */
@@ -174,6 +174,19 @@ body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-are
   .links .hit { stroke-width: 30; }
 }
 </style>
+<script>
+"use strict";
+// Runs before the page is drawn, so that it never flashes in the wrong colours. "auto" follows the system.
+const THEME_KEY = "workboard-prototype-1-theme", osDark = matchMedia("(prefers-color-scheme: dark)");
+let theme = "auto"; try { theme = localStorage.getItem(THEME_KEY) || theme; } catch {}
+function applyTheme() {
+  const dark = theme === "dark" || (theme === "auto" && osDark.matches);
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  // The parts outside the page: Android's status bar, or the title bar on a computer.
+  if (window.AndroidFiles) AndroidFiles.theme?.(dark); else window.__TAURI_INTERNALS__?.invoke("set_theme", { theme }).catch(() => {});
+}
+applyTheme();
+</script>
 </head>
 <body>
 <nav id="side" aria-label="Boards"></nav><div id="shade"></div>
@@ -440,7 +453,8 @@ function drawFrame() {
     ...all.filter(x => !x.date && !x.deleted && !x.closed).map(row),
     el("button", { textContent: "+ New board", onclick: () => { flush(); const n = newBoard(uid(), "", []); save(); go(n.id); $("#title").focus(); } }),
     ...(shut.length ? [closed] : []), ...(gone.length ? [trash] : []),
-    el("div", { className: "foot" }, "Prototype. Saved only in this browser, and not encrypted.", armed));
+    el("div", { className: "foot" }, el("div", { className: "theme", role: "group", ariaLabel: "Theme" }, el("span", { textContent: "Theme" }),
+      ...["auto", "light", "dark"].map(t => el("button", { textContent: t[0].toUpperCase() + t.slice(1), ariaPressed: String(t === theme), title: t === "auto" ? "Same as the system" : "", onclick: () => setTheme(t) }))), "Prototype. Saved only in this browser, and not encrypted.", armed));
   const t = $("#title");
   if (document.activeElement !== t) t.value = b.date ? boardName(b) : b.title;
   t.readOnly = !!b.date || preview !== null; t.placeholder = "Untitled board";
@@ -925,7 +939,11 @@ function showMap(on) {
 }
 $("#mapBtn").onclick = () => showMap($("#map").hidden); $("#fitAll").onclick = showAll;
 new ResizeObserver(drawMap).observe($("#view"));
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawMap);
+osDark.addEventListener("change", () => { if (theme === "auto") applyTheme(); drawMap(); });
+function setTheme(t) {
+  theme = t; try { localStorage.setItem(THEME_KEY, t); } catch {}
+  applyTheme(); drawFrame(); drawMap(); $("#side .theme [aria-pressed=true]")?.focus();
+}
 
 // Which edge or corner of a card is under the pointer: "n", "se" and so on, or "" for none.
 function edgeAt(ce, ev) {
@@ -1172,7 +1190,7 @@ function toMarkdown(cards) {
 async function toCanvas(picked) {
   const a = around(picked), m = 32, W = Math.ceil(a.w + 2 * m), H = Math.ceil(a.h + 2 * m);
   const scale = Math.min(2, 12000 / Math.max(W, H), Math.sqrt(60e6 / (W * H)));
-  const css = $("style").textContent, light = css.match(/:root \{([\s\S]*?)\}/)[1].replace(/\s+/g, " ").replace("light dark", "light");
+  const css = $("style").textContent, light = css.match(/:root \{([\s\S]*?)\}/)[1].replace(/\s+/g, " ");
   const page = el("div"); page.style.cssText = light + `position:relative;width:${W}px;height:${H}px;background:var(--canvas);color:var(--text);font:14px/1.5 "Segoe UI",system-ui,sans-serif`;
   page.append(el("style", { textContent: css }));
   const clean = s => (s.toWellFormed?.() ?? s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g, "");

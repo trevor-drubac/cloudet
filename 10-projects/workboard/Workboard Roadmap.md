@@ -84,7 +84,7 @@ Goals to measure on every release, not results. They are for Windows and Linux; 
 - [ ] Tags for projects
 - [ ] Move unfinished tasks to the next day
 - [ ] File cards and code highlighting
-- [ ] Light and dark themes
+- [ ] Light and dark themes, or the same as the system
 
 **Done when:** you can answer "when did I last work on this, and what did I do?" in a few seconds.
 

@@ -9,6 +9,7 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsCompat.Type
 import kotlin.concurrent.thread
@@ -43,6 +44,16 @@ class MainActivity : TauriActivity() {
   // Exports: the person picks the place in Android's own "save as" screen,
   // so the app needs no permission to use the phone's storage.
   inner class Files {
+    // Colours the area behind the status bar like the page.
+    @JavascriptInterface
+    fun theme(dark: Boolean) = runOnUiThread {
+      findViewById<View>(android.R.id.content).setBackgroundColor(if (dark) 0xFF1D2327.toInt() else 0xFFF8FAFB.toInt())
+      WindowCompat.getInsetsController(window, window.decorView).apply {
+        isAppearanceLightStatusBars = !dark
+        isAppearanceLightNavigationBars = !dark
+      }
+    }
+
     @JavascriptInterface
     fun save(name: String, type: String, data: String) {
       val bytes = runCatching { Base64.decode(data, Base64.DEFAULT) }.getOrNull() ?: return run { tell("failed") }
