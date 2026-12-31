@@ -10,7 +10,9 @@ F="-std=gnu11 -O2 -Wall -Wno-unused-function -fwrapv -fno-strict-aliasing -fno-m
 S="cpu_harness.c ../native/interp.c ../native/fpu80.c"
 gcc $F $S -o "$W/harness" -lm
 python3 cpu_fuzz.py "$N" "$SEED" "$W/harness"
+python3 fprem_test.py "$W"
 if command -v aarch64-linux-gnu-gcc qemu-aarch64 >/dev/null; then
   aarch64-linux-gnu-gcc -static $F $S -o "$W/harness-arm64" -lm
   python3 cpu_fuzz.py "$N" "$SEED" qemu-aarch64 "$W/harness-arm64"
+  python3 fprem_test.py "$W" aarch64-linux-gnu-gcc qemu-aarch64
 fi

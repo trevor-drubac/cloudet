@@ -171,8 +171,8 @@ for i, (code, k, r, fl, ins, fpu) in enumerate(cases):
     ran[ins.mnemonic] += 1
     er = [uc.reg_read(x) for x in REGS]
     ef = uc.reg_read(UC_X86_REG_EFLAGS); em = bytes(uc.mem_read(DATA, DSIZE)); eip = uc.reg_read(UC_X86_REG_EIP)
-    # logarithm of a negative number: this QEMU leaves the stack unpopped, a real FPU pops and gives NaN
-    if ins.mnemonic in ('fyl2x', 'fyl2xp1') and math.isnan(f80(mem[SAVE + 28:][:10])): continue
+    # logarithm of zero or less: this QEMU leaves the stack unpopped, a real FPU pops and gives -inf or NaN
+    if ins.mnemonic in ('fyl2x', 'fyl2xp1') and not math.isfinite(f80(mem[SAVE + 28:][:10])): continue
     why = []
     if o[0]: why.append('fault %d' % o[0])
     for j in range(8):
@@ -191,7 +191,7 @@ for i, (code, k, r, fl, ins, fpu) in enumerate(cases):
             x, y = struct.unpack_from('<d', em, a)[0], struct.unpack_from('<d', mem, a)[0]
             if not (abs(x - y) <= 1e-15 * abs(x)) and not (x != x and y != y): why.append('memory at +%x: %r / %r' % (a, x, y))
         sw, gw = struct.unpack_from('<H', em, SAVE + 4)[0], struct.unpack_from('<H', mem, SAVE + 4)[0]
-        mask = 0x3800 | (0x4500 if ins.mnemonic.startswith(('fcom', 'fucom', 'ftst', 'fxam', 'ficom')) else 0x4700 if ins.mnemonic.startswith('fprem') else 0)
+        mask = 0x3800 | (0x4500 if ins.mnemonic.startswith(('fcom', 'fucom', 'ftst', 'fxam', 'ficom')) else 0)
         # a finite 80-bit value qemu tags valid; an empty register is something this core does not track
         tw = struct.unpack_from('<H', em, SAVE + 8)[0]
         if (sw ^ gw) & mask and not (ins.mnemonic == 'fxam' and tw == 0xffff): why.append('status want %04x got %04x' % (sw & 0x7f00, gw & 0x7f00))
@@ -201,8 +201,8 @@ for i, (code, k, r, fl, ins, fpu) in enumerate(cases):
             x, y = f80(em[SAVE + 28 + 10 * q:][:10]), f80(mem[SAVE + 28 + 10 * q:][:10])
             if x == y or x != x and y != y: continue
             if abs(x - y) <= 4e-15 * abs(x) and ins.mnemonic in ('fsin', 'fcos', 'fptan', 'fpatan', 'fyl2x', 'fyl2xp1', 'f2xm1', 'fsincos', 'fldpi', 'fldl2e', 'fldl2t', 'fldlg2', 'fldln2', 'fld'): continue
-            # this QEMU computes these through doubles with cancellation; the core uses remquo / expm1 / log1p
-            if ins.mnemonic in ('fprem1', 'f2xm1', 'fyl2xp1') and abs(x - y) <= 1e-6 * max(1, abs(x)): continue
+            # this QEMU computes these through doubles with cancellation; the core uses fmod / remquo (exact) / expm1 / log1p
+            if ins.mnemonic in ('fprem', 'fprem1', 'f2xm1', 'fyl2xp1') and abs(x - y) <= 1e-6 * max(1, abs(x)): continue
             why.append('st%d want %r got %r' % (q, x, y))
     if why:
         bad[ins.mnemonic] += 1

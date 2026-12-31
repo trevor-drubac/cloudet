@@ -636,9 +636,13 @@ incdec:     a = f.c; v = alu(&f, reg ? 5 : 0, ld(p, sz), 1, sz); f.c = a; st(p, 
             MODRM(4);
             if (!fpu_op(&f, &r[0], op, modrm, p, ea)) bad(at, "unknown x87 instruction");
             break;
-        case 0xe0: v = FS8(); if (--r[R_ECX] && !ZF) eip += v; break;
-        case 0xe1: v = FS8(); if (--r[R_ECX] && ZF) eip += v; break;
-        case 0xe2: v = FS8(); if (--r[R_ECX]) eip += v; break;
+        case 0xe0: case 0xe1: case 0xe2:
+            v = FS8();
+            sz = a16 ? 2 : 4;            /* counts in cx with an address size prefix */
+            b = zx(r[R_ECX] - 1, sz);
+            st(&r[R_ECX], b, sz);
+            if (b && (op == 0xe2 || ZF == (op & 1))) eip += v;
+            break;
         case 0xe3: v = FS8(); if (!(a16 ? (u16)r[R_ECX] : r[R_ECX])) eip += v; break;
         case 0xe8: v = F32(); PUSH(eip); eip += v; break;
         case 0xe9: v = F32(); eip += v; break;
