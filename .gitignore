@@ -19,3 +19,4 @@ desktop.ini
 # Build output
 target/
 10-projects/workboard/app/src-tauri/gen/schemas/
+10-projects/pi-zero-2w-kernel/build/

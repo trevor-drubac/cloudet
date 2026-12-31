@@ -1,0 +1,4 @@
+::sysinit:/etc/rcS
+ttyS0::respawn:-/bin/sh
+tty1::respawn:-/bin/sh
+::shutdown:/bin/umount -a -r

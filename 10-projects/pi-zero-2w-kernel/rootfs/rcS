@@ -1,0 +1,13 @@
+#!/bin/sh
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
+mkdir -p /dev/pts
+mount -t devpts devpts /dev/pts
+mount -t tmpfs tmpfs /tmp
+ip link set lo up
+# The SD card can take a moment to appear.
+n=0
+while [ ! -b /dev/mmcblk0p1 ] && [ $n -lt 20 ]; do sleep 0.25; n=$((n + 1)); done
+mount -t vfat -o ro /dev/mmcblk0p1 /boot || echo "SD card boot partition not mounted"
+echo "Welcome to $(uname -sr) on $(tr -d '\0' < /proc/device-tree/model)"

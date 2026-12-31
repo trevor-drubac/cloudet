@@ -1,0 +1,10 @@
+# Read by the Raspberry Pi firmware before Linux starts.
+arm_64bit=1
+kernel=Image
+device_tree=bcm2710-rpi-zero-2-w.dtb
+initramfs initramfs.cpio.gz followkernel
+# Serial console on GPIO14 (TX) / GPIO15 (RX), 115200 baud
+enable_uart=1
+# Header buses
+dtparam=i2c_arm=on
+dtparam=spi=on
