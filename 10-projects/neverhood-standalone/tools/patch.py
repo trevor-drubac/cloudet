@@ -60,7 +60,8 @@ sub('backends/platform/android/options.cpp',
 sub('backends/platform/android/android.cpp',
     ('	keymapperDefaultBindings->setDefaultBinding(Common::kStandardActionsKeymapName, Common::kStandardActionSkip, "AC_BACK");\n', ''),
     # phones close apps in the background: save every five minutes
-    ('registerDefault("autosave_period", 0)', 'registerDefault("autosave_period", 300)'))
+    ('registerDefault("autosave_period", 0)', 'registerDefault("autosave_period", 300)'),
+    ('setInt("autosave_period", 0)', 'setInt("autosave_period", 300)'))
 path = 'engines/neverhood/metaengine.cpp'
 text = open(root + path).read()
 old = '	act->addDefaultInputMapping("ESCAPE");\n'
