@@ -117,7 +117,7 @@ input.big:not(:read-only):hover { background: var(--hover); }
 #ring { top: 12px; left: 50%; transform: translateX(-50%); z-index: 15; padding: 8px 8px 8px 14px; border-color: var(--time) !important; }
 #ring div { display: flex; gap: 8px; align-items: center; white-space: nowrap; } #ring span { flex: 1; max-width: 340px; overflow: hidden; text-overflow: ellipsis; }
 .links { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
-.links .line { fill: none; stroke: var(--plain); stroke-width: 2; } .links .tip { fill: var(--plain); }
+.links .line { fill: none; stroke: var(--plain); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; } .links .tip { fill: var(--plain); }
 .links .hit { fill: none; stroke: transparent; stroke-width: 16; pointer-events: stroke; cursor: pointer; outline: none; }
 .links .hit:hover ~ .line, .links .on .line { stroke: var(--focus); } .links .hit:hover ~ .tip, .links .on .tip { fill: var(--focus); }
 .links text { fill: var(--text); font-size: 13px; text-anchor: middle; dominant-baseline: middle; paint-order: stroke; stroke: var(--canvas); stroke-width: 6px; stroke-linejoin: round; }
@@ -165,7 +165,7 @@ body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-are
   #status { position: fixed; z-index: 30; left: 50%; bottom: calc(80px + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: 88vw; margin: 0; padding: 7px 13px; overflow: hidden; text-overflow: ellipsis; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); pointer-events: none; }
   #status:not(.told, .bad) { display: none; }
   #banner { right: 12px; flex-wrap: wrap; } #hist { max-height: 60%; bottom: auto; } #exp { max-height: calc(100% - 24px); overflow-y: auto; }
-  #linkHint { max-width: calc(100% - 16px); }
+  #linkHint { width: max-content; max-width: calc(100% - 16px); white-space: normal; } #linkTool input { width: 104px; }
 }
 @media (max-width: 680px) { #map { bottom: 120px; } #status { bottom: calc(124px + env(safe-area-inset-bottom)); } }
 @media (max-width: 600px) { .zoom { display: none; } #title { flex-basis: calc(100% - 160px); } #map { width: 150px; } #map canvas { height: 90px; } }
@@ -234,7 +234,7 @@ applyTheme();
       <button data-add="connect" title="Draw a line between two cards">Connect</button>
     </div>
     <div id="linkHint" role="status" hidden><span></span><button>Cancel</button></div>
-    <div id="linkTool" role="group" aria-label="Connection" hidden><input placeholder="Add a label" aria-label="Connection label"><button id="linkArrow"></button><button id="linkDel">Delete</button></div>
+    <div id="linkTool" role="group" aria-label="Connection" hidden><input placeholder="Add a label" aria-label="Connection label"><button id="linkArrow"></button><button id="linkDraw" title="Draw this line again" aria-label="Draw this line again"></button><button id="linkDel">Delete</button></div>
     <div id="ring" role="alert" hidden></div>
     <div id="map"><canvas aria-hidden="true" title="Click or drag to move around the board"></canvas><button id="fitAll">Show whole board</button></div>
     <div id="banner" hidden><span></span><button id="restore" class="primary">Restore this version</button><button id="closePrev">Back to now</button></div>
@@ -290,7 +290,7 @@ const snap = b => JSON.stringify({ title: b.title, cards: b.cards, links: b.link
 const board = () => state.boards[cur];
 const ses = (id = cur) => session[id] ??= { undo: [], redo: [], last: snap(state.boards[id]) };
 
-const ICONS = { close: "M6 6 18 18M18 6 6 18", connect: "M8.5 15.5 20 4M12 4h8v8M8.5 18a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0", more: "M5 12h.01M12 12h.01M19 12h.01", fold: "M9 6l6 6-6 6" };
+const ICONS = { close: "M6 6 18 18M18 6 6 18", connect: "M8.5 15.5 20 4M12 4h8v8M8.5 18a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0", more: "M5 12h.01M12 12h.01M19 12h.01", fold: "M9 6l6 6-6 6", draw: "M4 20l1-5L16 4l4 4L9 19zM13.5 6.5l4 4" };
 const icon = name => svg("svg", { class: "icon", viewBox: "0 0 24 24", "aria-hidden": "true", ...(name === "more" ? { style: "stroke-width:3.5" } : {}) }, svg("path", { d: ICONS[name] }));
 
 /* ---------- The tree of boards ---------- */
@@ -680,11 +680,63 @@ function route(p, q, level) {
   const k = Math.max(24, Math.min(160, Math.abs(flat ? b.x - a.x : b.y - a.y) / 2)), c = { x: a.x + d.x * k, y: a.y + d.y * k }, e = { x: b.x - d.x * k, y: b.y - d.y * k };
   return { a, b, c, e, d, mid: { x: (a.x + 3 * c.x + 3 * e.x + b.x) / 8, y: (a.y + 3 * c.y + 3 * e.y + b.y) / 8 } };
 }
+// A line drawn by hand is kept as link.path = { a, b, p }. a and b say where it starts and ends, as a share of each card's size.
+// p holds the points between as [share of the length, x, y], with x and y measured from the straight line between those two places.
+// So the line keeps its shape, and stays attached, when a card is moved or resized.
+const mix = (p, q, t) => ({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t }), gap = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
+const inBox = (p, b) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
+const spotIn = (b, s) => ({ x: b.x + b.w * s[0], y: b.y + b.h * s[1] });
+// Leaves out the points that hardly change the shape, which also takes away small shakes of the hand.
+function simpler(pts, e) {
+  const keep = new Set([0, pts.length - 1]), todo = [[0, pts.length - 1]];
+  while (todo.length) {
+    const [i, j] = todo.pop(), a = pts[i], b = pts[j], L = gap(a, b) ** 2; let far = e, at = 0;
+    for (let n = i + 1; n < j; n++) {
+      const t = L ? Math.max(0, Math.min(1, ((pts[n].x - a.x) * (b.x - a.x) + (pts[n].y - a.y) * (b.y - a.y)) / L)) : 0, d = gap(pts[n], mix(a, b, t));
+      if (d > far) { far = d; at = n; }
+    }
+    if (at) { keep.add(at); todo.push([i, at], [at, j]); }
+  }
+  return pts.filter((_, n) => keep.has(n));
+}
+function penPath(pts, p, q, z) {
+  let e = 2.5 / z, s = simpler(pts, e); while (s.length > 80) s = simpler(pts, e *= 1.5);
+  const share = (v, from, size) => Math.round(Math.max(0, Math.min(1, (v - from) / size)) * 1000) / 1000, n = s.length - 1, r = v => Math.round(v * 10) / 10;
+  const a = [share(s[0].x, p.x, p.w), share(s[0].y, p.y, p.h)], b = [share(s[n].x, q.x, q.w), share(s[n].y, q.y, q.h)], A = spotIn(p, a), B = spotIn(q, b);
+  let len = 0; const at = s.map((k, i) => len += i ? gap(k, s[i - 1]) : 0);
+  return { a, b, p: s.slice(1, -1).map((k, i) => { const t = Math.round(at[i + 1] / len * 1000) / 1000, m = mix(A, B, t); return [t, r(k.x - m.x), r(k.y - m.y)]; }) };
+}
+// The smooth line through the points, from the edge of card p to the edge of card q. Gives null when the cards cover all of it.
+function penRoute(path, p, q) {
+  const A = spotIn(p, path.a), B = spotIn(q, path.b), k = [A, ...path.p.map(([t, x, y]) => { const m = mix(A, B, t); return { x: m.x + x, y: m.y + y }; }), B], all = [A];
+  for (let i = 0; i < k.length - 1; i++) {
+    const a = k[i], b = k[i + 1], o = k[i - 1] || a, n = k[i + 2] || b, steps = Math.max(1, Math.min(10, Math.ceil(gap(a, b) / 6)));
+    const f = (g, t) => .5 * (2 * a[g] + (b[g] - o[g]) * t + (2 * o[g] - 5 * a[g] + 4 * b[g] - n[g]) * t * t + (3 * a[g] - o[g] - 3 * b[g] + n[g]) * t ** 3);
+    for (let s = 1; s < steps; s++) all.push({ x: f("x", s / steps), y: f("y", s / steps) });
+    all.push(b);
+  }
+  const edge = (inside, out, box) => { for (let n = 0; n < 12; n++) { const m = mix(inside, out, .5); inBox(m, box) ? inside = m : out = m; } return out; };
+  const end = all.findIndex((c, i) => i && inBox(c, q) && !all.slice(i).some(d => inBox(d, p) && !inBox(d, q))); if (end < 1) return null;
+  let start = end - 1; while (start >= 0 && !inBox(all[start], p)) start--;
+  if (start < 0 || start + 1 >= end) return null;
+  const pts = [edge(all[start], all[start + 1], p), ...all.slice(start + 1, end), edge(all[end], all[end - 1], q)];
+  return pathRoute(pts);
+}
+function pathRoute(pts) {
+  const at = [0]; for (let i = 1; i < pts.length; i++) at.push(at[i - 1] + gap(pts[i], pts[i - 1]));
+  const len = at.at(-1), on = d => { let i = 1; while (i < pts.length - 1 && at[i] < d) i++; return mix(pts[i - 1], pts[i], (d - at[i - 1]) / (at[i] - at[i - 1] || 1)); };
+  if (len < 14) return null;
+  const way = (p, q) => { const g = gap(p, q) || 1; return { x: (q.x - p.x) / g, y: (q.y - p.y) / g }; }, a = pts[0], b = pts.at(-1);
+  const cut = (s, e) => [s ? on(8) : a, ...pts.filter((_, i) => at[i] > s * 8 && at[i] < len - e * 8), e ? on(len - 8) : b];
+  return { a, b, da: way(a, on(11)), db: way(on(len - 11), b), pts, cut, mid: on(len / 2) };
+}
+const lineOf = (l, p, q) => l.path && penRoute(l.path, p, q) || route(p, q, l.color);
+const inked = list => { const at = new Map(list.map(b => [b.e.dataset.id, b])); return allLinks().filter(l => l.path && at.has(l.a) && at.has(l.b)).flatMap(l => lineOf(l, at.get(l.a), at.get(l.b)).pts || []).map(p => ({ ...p, w: 0, h: 0 })); };
 function linkShape(l, r, on) {
-  const kind = l.arrow || "end", { a, b, c, e, d } = r, atEnd = kind === "end" || kind === "both", atStart = kind === "start" || kind === "both";
-  const from = atStart ? { x: a.x + d.x * 8, y: a.y + d.y * 8 } : a, to = atEnd ? { x: b.x - d.x * 8, y: b.y - d.y * 8 } : b;
-  const path = `M${from.x} ${from.y}C${c.x} ${c.y} ${e.x} ${e.y} ${to.x} ${to.y}`;
-  const tip = (p, s) => svg("path", { class: "tip", d: `M${p.x} ${p.y}L${p.x - s * d.x * 11 - d.y * 5.5} ${p.y - s * d.y * 11 - d.x * 5.5}L${p.x - s * d.x * 11 + d.y * 5.5} ${p.y - s * d.y * 11 + d.x * 5.5}Z` });
+  const kind = l.arrow || "end", { a, b, c, e } = r, atEnd = kind === "end" || kind === "both", atStart = kind === "start" || kind === "both", da = r.da || r.d, db = r.db || r.d;
+  const from = atStart ? { x: a.x + da.x * 8, y: a.y + da.y * 8 } : a, to = atEnd ? { x: b.x - db.x * 8, y: b.y - db.y * 8 } : b;
+  const path = r.cut ? "M" + r.cut(+atStart, +atEnd).map(p => p.x.toFixed(1) + " " + p.y.toFixed(1)).join("L") : `M${from.x} ${from.y}C${c.x} ${c.y} ${e.x} ${e.y} ${to.x} ${to.y}`;
+  const tip = (p, s, d = s > 0 ? db : da) => svg("path", { class: "tip", d: `M${p.x} ${p.y}L${p.x - s * d.x * 11 - d.y * 5.5} ${p.y - s * d.y * 11 + d.x * 5.5}L${p.x - s * d.x * 11 + d.y * 5.5} ${p.y - s * d.y * 11 - d.x * 5.5}Z` });
   if (l.color) return svg("g", { style: "--plain:" + l.color }, svg("path", { class: "line", d: path }));    // part of a mind map
   const g = svg("g", { class: on ? "on" : "" }, svg("path", { class: "hit", d: path, "data-link": l.id, tabindex: 0, role: "button", "aria-label": "Connection" + (l.text ? ": " + l.text : "") }), svg("path", { class: "line", d: path }));
   if (atEnd) g.append(tip(b, 1)); if (atStart) g.append(tip(a, -1));
@@ -693,8 +745,8 @@ function linkShape(l, r, on) {
 }
 // Runs together with the overview map, and only touches the page when a line really changed.
 function drawLinks(list) {
-  const at = new Map(list.map(b => [b.e.dataset.id, b])), all = allLinks().filter(l => at.has(l.a) && at.has(l.b)).map(l => [l, route(at.get(l.a), at.get(l.b), l.color)]);
-  const draft = linking?.at && at.has(linking.from) ? route(at.get(linking.from), { ...linking.at, w: 0, h: 0 }) : null;
+  const at = new Map(list.map(b => [b.e.dataset.id, b])), all = allLinks().filter(l => at.has(l.a) && at.has(l.b)).map(l => [l, lineOf(l, at.get(l.a), at.get(l.b))]);
+  const draft = linking?.pen ? pathRoute(linking.pen) : linking?.at && at.has(linking.from) ? route(at.get(linking.from), { ...linking.at, w: 0, h: 0 }) : null;
   const key = JSON.stringify([all, draft, selLink]);
   if (key !== linksDrawn) {
     linksDrawn = key; const focused = document.activeElement?.dataset?.link;
@@ -715,21 +767,26 @@ function selectLink(id) {
 }
 function showArrow(l) { const k = l.arrow || "end"; $("#linkArrow").textContent = ARROWS[k]; $("#linkArrow").title = "Change the arrow"; $("#linkArrow").ariaLabel = "Change the arrow, now: " + k; }
 function deleteLink(id) { change("Deleted a connection", () => board().links = board().links.filter(l => l.id !== id)); selectLink(null); }
-function connect(a, b) {
-  if (board().links?.some(l => (l.a === a && l.b === b) || (l.a === b && l.b === a))) return say("Those cards are already connected");
-  const l = { id: uid(), a, b }; change("Connected two cards", () => board().links = [...(board().links || []), l]); selectLink(l.id);
+// Connecting the same two cards again gives their line a new shape.
+function connect(a, b, pen) {
+  const at = new Map(boxes().map(k => [k.e.dataset.id, k])), old = board().links?.find(l => (l.a === a && l.b === b) || (l.a === b && l.b === a));
+  if (old && !pen && !old.path) { selectLink(old.id); return say("Those cards are already connected"); }
+  const turned = old && old.a !== a, path = pen && penPath(turned ? [...pen].reverse() : pen, at.get(turned ? b : a), at.get(turned ? a : b), view().z);
+  if (old) { change(path ? "Redrew a connection" : "Made a connection automatic", () => path ? old.path = path : delete old.path); return selectLink(old.id); }
+  const l = { id: uid(), a, b, ...(path ? { path } : {}) }; change("Connected two cards", () => board().links = [...(board().links || []), l]); selectLink(l.id);
 }
 function startLink(from) {
   if (preview !== null) return; flush(); select(null); linking = { from }; $("#view").classList.add("linking"); linkHint();
 }
-function linkHint() { $("#linkHint").hidden = !linking; if (linking) $("#linkHint span").textContent = linking.from ? "Now click the card to connect to" : "Click the first card"; }
+function linkHint() { $("#linkHint").hidden = !linking; if (linking) $("#linkHint span").textContent = linking.from && !linking.pen ? "Now click the card to connect to" : "Draw from one card to another, or click both"; }
 function endLink() { if (!linking) return; linking = null; $("#view").classList.remove("linking"); linkHint(); drawMap(); }
 function pickForLink(id) {
-  if (!linking.from) { linking.from = id; return linkHint(); }
+  if (!linking.from) { linking.from = id; select(null); return linkHint(); }
   const a = linking.from; if (a === id) return; endLink(); connect(a, id);
 }
 $("#linkHint button").onclick = endLink;
 $("#linkDel").onclick = () => deleteLink(selLink);
+$("#linkDraw").append(icon("draw")); $("#linkDraw").onclick = () => { selectLink(null); startLink(null); $("#linkHint span").textContent = "Draw the new line from card to card"; };
 $("#linkArrow").onclick = () => {
   const l = linkById(selLink), k = Object.keys(ARROWS), next = k[(k.indexOf(l.arrow || "end") + 1) % k.length];
   change("Changed an arrow", () => l.arrow = next); showArrow(l);
@@ -975,7 +1032,8 @@ function zoom(k, px, py) {
   v.x = px - (px - v.x) * z / v.z; v.y = py - (py - v.y) * z / v.z; v.z = z; applyView();
 }
 function showAll() {
-  const b = cardBounds(), r = $("#view").getBoundingClientRect(); if (!b) return void (views[cur] = { x: 0, y: 0, z: 1 }, applyView());
+  const r = $("#view").getBoundingClientRect(), list = boxes(); if (!list.length) return void (views[cur] = { x: 0, y: 0, z: 1 }, applyView());
+  const b = around([...list, ...inked(list)]);
   const z = Math.min(1, Math.max(.1, Math.min((r.width - 80) / b.w, (r.height - 150) / b.h)));
   views[cur] = { z, x: (r.width - b.w * z) / 2 - b.x * z, y: Math.max(40, (r.height - 70 - b.h * z) / 2) - b.y * z }; applyView();
 }
@@ -997,14 +1055,14 @@ function paintMap(list) {
   if (MAP.width !== Math.round(W * d) || MAP.height !== Math.round(H * d)) { MAP.width = Math.round(W * d); MAP.height = Math.round(H * d); }
   const s = seen();
   if (!mapHeld || !mapScale) {            // keep the scale steady while the map is being dragged
-    const a = around([...list, s]), k = Math.min((W - 8) / a.w, (H - 8) / a.h);
+    const a = around([...list, ...inked(list), s]), k = Math.min((W - 8) / a.w, (H - 8) / a.h);
     mapScale = { k, x: (W - a.w * k) / 2 - a.x * k, y: (H - a.h * k) / 2 - a.y * k };
   }
   const { k, x, y } = mapScale, g = MAP.getContext("2d"), focus = getComputedStyle(document.documentElement).getPropertyValue("--focus");
   g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
   const at = new Map(list.map(b => [b.e.dataset.id, b])), mid = b => [x + (b.x + b.w / 2) * k, y + (b.y + b.h / 2) * k];
   g.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--plain"); g.lineWidth = 1; g.beginPath();
-  for (const l of allLinks()) if (at.has(l.a) && at.has(l.b)) { g.moveTo(...mid(at.get(l.a))); g.lineTo(...mid(at.get(l.b))); }
+  for (const l of allLinks()) if (at.has(l.a) && at.has(l.b)) { g.moveTo(...mid(at.get(l.a))); for (const p of l.path && lineOf(l, at.get(l.a), at.get(l.b)).pts || []) g.lineTo(x + p.x * k, y + p.y * k); g.lineTo(...mid(at.get(l.b))); }
   g.stroke();
   for (const b of list) { g.fillStyle = getComputedStyle(b.e).getPropertyValue("--c"); g.fillRect(x + b.x * k, y + b.y * k, Math.max(2, b.w * k), Math.max(2, b.h * k)); }
   g.strokeStyle = g.fillStyle = focus; g.lineWidth = 1.5;
@@ -1116,15 +1174,29 @@ V.addEventListener("pointerdown", ev => {
   swallow = false; if (ev.button) return;
   const ce = ev.target.closest(".card"), plug = ev.target.closest(".plug"); if (!ce || !(linking || plug)) return;
   ev.stopPropagation(); swallow = true;
-  if (linking) return pickForLink(ce.dataset.id);
-  startLink(ce.dataset.id); if (!linking) return;
-  const done = up => {
-    removeEventListener("pointerup", done); removeEventListener("pointercancel", done);
-    if (!linking || (up.type === "pointerup" && Math.hypot(up.clientX - ev.clientX, up.clientY - ev.clientY) < 6)) return;   // a click: wait for the second card
-    const to = up.type === "pointerup" && document.elementFromPoint(up.clientX, up.clientY)?.closest("#board .card");
-    to && to !== ce ? pickForLink(to.dataset.id) : endLink();
+  const id = ce.dataset.id; if (linking?.from && linking.from !== id) return pickForLink(id);
+  if (linking) pickForLink(id); else startLink(id); if (!linking) return;
+  // Dragging draws the line by hand. A click waits for the second card, and makes a curve by itself.
+  const mine = linking, pen = [at(ev)];
+  const draw = m => {
+    if (m.pointerId !== ev.pointerId || linking !== mine) return;
+    if (!mine.pen && Math.hypot(m.clientX - ev.clientX, m.clientY - ev.clientY) < 6) return;
+    if (!mine.pen) { mine.pen = pen; linkHint(); }
+    for (const p of m.getCoalescedEvents?.().length ? m.getCoalescedEvents() : [m]) { const q = at(p); if (gap(q, pen.at(-1)) * view().z >= 2) pen.push(q); }
+    drawMap();
   };
-  addEventListener("pointerup", done); addEventListener("pointercancel", done);
+  const done = up => {
+    if (up.pointerId !== ev.pointerId) return;
+    removeEventListener("pointermove", draw); removeEventListener("pointerup", done); removeEventListener("pointercancel", done);
+    if (linking !== mine || (up.type === "pointerup" && !mine.pen)) return;
+    let to = up.type === "pointerup" && document.elementFromPoint(up.clientX, up.clientY)?.closest("#board .card");
+    if (up.type === "pointerup" && !to) {      // just missed a card: take the nearest one
+      const p = at(up), off = b => Math.hypot(Math.max(b.x - p.x, 0, p.x - b.x - b.w), Math.max(b.y - p.y, 0, p.y - b.y - b.h)), near = boxes().filter(b => b.e !== ce).sort((a, b) => off(a) - off(b))[0];
+      if (near && off(near) * view().z < (up.pointerType === "touch" ? 36 : 20)) to = near.e;
+    }
+    endLink(); if (to && to !== ce) { pen.push(at(up)); connect(id, to.dataset.id, pen); } else if (up.type === "pointerup") say("End the line on another card");
+  };
+  addEventListener("pointermove", draw); addEventListener("pointerup", done); addEventListener("pointercancel", done);
 }, true);
 V.addEventListener("mousedown", ev => { if (swallow && ev.target.closest(".card")) { ev.preventDefault(); ev.stopPropagation(); } }, true);
 V.addEventListener("click", ev => { if (swallow && ev.detail && ev.target.closest(".card")) { ev.preventDefault(); ev.stopPropagation(); } swallow = false; }, true);
@@ -1275,14 +1347,14 @@ function toMarkdown(cards) {
 }
 // Draws a clean copy of the cards, always in light colours, without buttons or entry boxes.
 async function toCanvas(picked) {
-  const a = around(picked), m = 32, W = Math.ceil(a.w + 2 * m), H = Math.ceil(a.h + 2 * m);
+  const a = around([...picked, ...inked(picked)]), m = 32, W = Math.ceil(a.w + 2 * m), H = Math.ceil(a.h + 2 * m);
   const scale = Math.min(2, 12000 / Math.max(W, H), Math.sqrt(60e6 / (W * H)));
   const css = $("style").textContent, light = css.match(/:root \{([\s\S]*?)\}/)[1].replace(/\s+/g, " ");
   const page = el("div"); page.style.cssText = light + `position:relative;width:${W}px;height:${H}px;background:var(--canvas);color:var(--text);font:14px/1.5 "Segoe UI",system-ui,sans-serif`;
   page.append(el("style", { textContent: css }));
   const clean = s => (s.toWellFormed?.() ?? s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g, "");
   const spots = new Map(picked.map(b => [b.e.dataset.id, { x: b.x - a.x + m, y: b.y - a.y + m, w: b.w, h: b.h }]));
-  page.append(svg("svg", { class: "links" }, ...allLinks().filter(l => spots.has(l.a) && spots.has(l.b)).map(l => linkShape({ ...l, text: clean(l.text || "") }, route(spots.get(l.a), spots.get(l.b), l.color)))));
+  const made = new Map();
   for (const b of picked) {
     const c = b.e.cloneNode(true), was = [...b.e.querySelectorAll("textarea,input")], now = [...c.querySelectorAll("textarea,input")];
     c.classList.remove("sel"); c.style.left = b.x - a.x + m + "px"; c.style.top = b.y - a.y + m + "px"; c.style.zIndex = "";
@@ -1296,8 +1368,13 @@ async function toCanvas(picked) {
     });
     c.querySelectorAll(".x,a,.clock").forEach(n => n.remove());
     c.querySelectorAll(".open").forEach(n => n.replaceWith(el("div", { textContent: clean(n.textContent.replace(/^Open /, "").replace(/^Restore /, "")) })));
-    page.append(c);
+    page.append(c); made.set(b.e.dataset.id, c);
   }
+  // Cards can be shorter here than on the board, as their entry boxes are gone. The lines have to reach the card as it is drawn here.
+  const room = el("div"); room.style.cssText = "position:fixed;left:0;top:0;visibility:hidden"; room.append(page); document.body.append(room);
+  for (const [id, c] of made) if (!c.querySelector("img")) spots.get(id).h = c.offsetHeight;
+  room.remove(); page.remove();
+  page.firstChild.after(svg("svg", { class: "links" }, ...allLinks().filter(l => spots.has(l.a) && spots.has(l.b)).map(l => linkShape({ ...l, text: clean(l.text || "") }, lineOf(l, spots.get(l.a), spots.get(l.b))))));
   const w = Math.round(W * scale), h = Math.round(H * scale);
   const source = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${W} ${H}"><foreignObject width="${W}" height="${H}">${new XMLSerializer().serializeToString(page)}</foreignObject></svg>`;
   const img = new Image(); await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error("drawing failed")); img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(source); });

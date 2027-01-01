@@ -51,7 +51,7 @@ Goals to measure on every release, not results. They are for Windows and Linux; 
 - [ ] Drag cards, resize them from any edge or corner, and group them in columns
 - [ ] Timer and stopwatch cards that keep counting while the app is closed
 - [ ] Choose the text size of each card
-- [ ] Connect any two cards with a line, with an optional label and arrows
+- [ ] Connect any two cards with a line: an automatic curve or a path drawn by hand, with an optional label and arrows
 - [ ] Mind maps that arrange themselves, built from the keyboard
 - [ ] Project boards, and boards inside boards, shown as a tree in the side menu: add a sub-board, or move a board under another
 - [ ] Undo and redo
