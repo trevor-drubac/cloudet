@@ -23,6 +23,7 @@ Open Workboard and you see today's board. Drop notes, to-do lists, images and li
 - **Simple cards.** Notes, to-do lists, images, links, files and code snippets.
 - **Mind maps.** Start with a central idea and add branches from the keyboard. The map arranges itself.
 - **Timer and stopwatch.** Place them on any board. They keep counting while Workboard is closed; a finished timer shows a notice and plays a sound while it is open.
+- **Calendar.** Add appointments with a reminder, see them by month, and save them to the calendar app on your computer or phone. Workboard itself reminds you while it is open.
 - **Version history.** Restore a card or a whole board to an earlier version.
 - **Sync to a network share.** Optionally keep a copy on a NAS or shared folder, and use it from more than one computer or phone.
 - **Export.** Save a whole board or part of it as PDF, Markdown, PNG or JPG, with or without the diary.

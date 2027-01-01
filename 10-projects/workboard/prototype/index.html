@@ -11,20 +11,20 @@
   color-scheme: light;
   --canvas: #e9edf0; --dot: #c6ced4; --panel: #f8fafb; --card: #ffffff;
   --text: #1b2429; --muted: #5b6970; --line: #d3dadf; --hover: #e6ebee;
-  --focus: #1f6feb; --work: #1c6e8c; --task: #3c7a3f; --diary: #8a4b78; --plain: #66747c; --time: #9a5b13; --on: #ffffff;
+  --focus: #1f6feb; --work: #1c6e8c; --task: #3c7a3f; --diary: #8a4b78; --plain: #66747c; --time: #9a5b13; --event: #b0413a; --on: #ffffff;
   --shadow: 0 1px 2px rgb(20 35 45 / .12), 0 3px 10px rgb(20 35 45 / .07);
 }
 :root[data-theme=dark] {
   color-scheme: dark;
   --canvas: #161b1e; --dot: #2c353a; --panel: #1d2327; --card: #252c31;
   --text: #e6ebee; --muted: #9dabb2; --line: #39444a; --hover: #2f383d;
-  --focus: #6aa8ff; --work: #63b7d4; --task: #82c285; --diary: #d294bf; --plain: #a0afb7; --time: #e0a85c; --on: #0d1a2b;
+  --focus: #6aa8ff; --work: #63b7d4; --task: #82c285; --diary: #d294bf; --plain: #a0afb7; --time: #e0a85c; --event: #f0988e; --on: #0d1a2b;
   --shadow: 0 1px 3px rgb(0 0 0 / .4);
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
 body { display: grid; grid-template-columns: 244px 1fr; font: 14px/1.5 "Segoe UI", system-ui, sans-serif; color: var(--text); background: var(--canvas); overflow: hidden; }
-button, input, textarea { font: inherit; color: inherit; }
+button, input, textarea, select { font: inherit; color: inherit; }
 button { border: 0; background: none; border-radius: 6px; padding: 5px 9px; cursor: pointer; }
 button:hover:not(:disabled) { background: var(--hover); }
 button:disabled { opacity: .4; cursor: default; }
@@ -75,7 +75,7 @@ button:disabled { opacity: .4; cursor: default; }
 #board { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 
 .card { --c: var(--plain); position: absolute; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); cursor: default; }
-.card.log { --c: var(--work); } .card.tasks { --c: var(--task); } .card.diary { --c: var(--diary); } .card:is(.timer, .stopwatch) { --c: var(--time); }
+.card.log { --c: var(--work); } .card.tasks { --c: var(--task); } .card.diary { --c: var(--diary); } .card:is(.timer, .stopwatch) { --c: var(--time); } .card.event { --c: var(--event); }
 .card.sel { border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus), var(--shadow); }
 .card > header { display: flex; align-items: center; gap: 2px; min-height: 34px; padding: 3px 4px 0 12px; cursor: move; touch-action: none; }
 .card > header .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; font-weight: 600; color: var(--c); border: 0; background: none; padding: 0; }
@@ -112,7 +112,28 @@ input.big:not(:read-only):hover { background: var(--hover); }
 .clock { display: flex; gap: 6px; margin-top: 6px; } .clock button { flex: 1; padding: 5px 2px; white-space: nowrap; } .clock button:not(.primary) { background: var(--hover); }
 .clock.quick-times { display: grid; grid-template-columns: repeat(4, 1fr); } @container (max-width: 225px) { .clock.quick-times { grid-template-columns: 1fr 1fr; } }
 .card.over { border-color: var(--time); } .card.over :is(.big, .info) { color: var(--time); }
+.fields { display: grid; gap: 6px; } .fields > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.fields :is(input:not([type=checkbox]), select) { flex: 1 1 96px; min-width: 0; width: 100%; height: 34px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--canvas); }
+.fields label { display: flex; align-items: center; gap: 6px; padding: 4px 2px; white-space: nowrap; } .fields input[type=checkbox] { width: 16px; height: 16px; margin: 0; accent-color: var(--event); } .fields span { color: var(--muted); }
+.card.event textarea { min-height: 42px; margin-top: 8px; flex: 1 0 auto; } .card.event .open { margin-top: 8px; }
 .preview .card { pointer-events: none; }
+/* The calendar lies over the board. */
+#cal { grid-area: 2 / 1; z-index: 14; display: flex; flex-direction: column; gap: 10px; padding: 14px 18px; min-height: 0; overflow-y: auto; background: var(--canvas); }
+#cal > header { display: flex; align-items: center; gap: 4px; } #cal h2 { flex: 1; margin: 0; font-size: 19px; } #cal > header button { min-width: 36px; height: 36px; } #cal .step { font-size: 21px; line-height: 21px; } #cal .ico { display: grid; place-items: center; padding: 0; }
+#cal .both { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 16px; min-height: 0; }
+#cal .month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: auto; grid-auto-rows: minmax(74px, 1fr); gap: 4px; }
+#cal .month > span { text-align: center; font-size: 12px; font-weight: 600; color: var(--muted); }
+#cal .day { display: flex; flex-direction: column; gap: 2px; align-items: stretch; padding: 4px 5px; text-align: left; background: var(--card); border: 1px solid var(--line); overflow: hidden; }
+#cal .day b { font-weight: 500; width: 24px; height: 24px; line-height: 24px; text-align: center; border-radius: 12px; } #cal .day.used b { text-decoration: underline; text-underline-offset: 3px; }
+#cal .day.out { background: none; } #cal .day.out b { color: var(--muted); } #cal .day[aria-current] b { background: var(--focus); color: var(--on); font-weight: 600; } #cal .day[aria-pressed=true] { border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus); }
+#cal .day i { font-style: normal; font-size: 12px; line-height: 18px; padding: 0 5px; border-radius: 4px; border-left: 3px solid var(--event); background: var(--hover); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #cal .day small { padding-left: 5px; color: var(--muted); }
+#cal .list { display: flex; flex-direction: column; gap: 6px; padding: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; align-self: start; } #cal h3 { margin: 0 0 4px; font-size: 15px; } #cal .list p { margin: 0; color: var(--muted); }
+#cal .event { padding: 6px 10px; text-align: left; border-left: 3px solid var(--event); border-radius: 4px; background: var(--card); } #cal .event * { display: block; overflow: hidden; text-overflow: ellipsis; } #cal .event small { color: var(--muted); }
+#cal .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; } #cal .acts button { flex: 1; white-space: nowrap; } #cal .acts button:not(.primary) { background: var(--hover); }
+@media (max-width: 900px) {
+  #cal { padding: 10px; } #cal .both { grid-template-columns: 100%; flex: none; } #cal .month { grid-auto-rows: 54px; gap: 3px; }
+  #cal .day { padding: 2px; flex-flow: row wrap; align-content: flex-start; justify-content: center; gap: 3px; } #cal .day b { flex: 0 0 100%; max-width: 24px; margin: 0 calc(50% - 12px); } #cal .day i { width: 7px; height: 7px; padding: 0; border: 0; border-radius: 4px; background: var(--event); text-indent: 20px; } #cal .day small { display: none; }
+}
 
 #ring { top: 12px; left: 50%; transform: translateX(-50%); z-index: 15; padding: 8px 8px 8px 14px; border-color: var(--time) !important; }
 #ring div { display: flex; gap: 8px; align-items: center; white-space: nowrap; } #ring span { flex: 1; max-width: 340px; overflow: hidden; text-overflow: ellipsis; }
@@ -168,7 +189,7 @@ body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-are
   #linkHint { width: max-content; max-width: calc(100% - 16px); white-space: normal; } #linkTool input { width: 104px; }
 }
 @media (max-width: 680px) { #map { bottom: 120px; } #status { bottom: calc(124px + env(safe-area-inset-bottom)); } }
-@media (max-width: 600px) { .zoom { display: none; } #title { flex-basis: calc(100% - 160px); } #map { width: 150px; } #map canvas { height: 90px; } }
+@media (max-width: 600px) { .zoom { display: none; } #add button { padding-inline: 6px; } #title { flex-basis: calc(100% - 160px); } #map { width: 150px; } #map canvas { height: 90px; } }
 /* While the on-screen keyboard is open, the space goes to the card. */
 .typing :is(#add, #map, #menuBtn, #prev, #today, #next, #history, #export, #mapBtn, .zoom) { display: none; }
 .typing #title { flex: 1 1 60px; } .typing #status { bottom: 12px; }
@@ -182,7 +203,7 @@ body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-are
   .card:not(.sel) > header .x { display: none; } .card.sel .rows .x { opacity: 1; } .rows .x { width: 38px; height: 38px; margin: -8px 0; }
   .card::after { width: 15px; height: 15px; }
   .rows input[type=checkbox] { width: 20px; height: 20px; margin-top: calc(var(--f) * .75 - 10px); } .clock button { min-height: 40px; }
-  .links .hit { stroke-width: 30; }
+  .links .hit { stroke-width: 30; } .fields :is(input:not([type=checkbox]), select) { height: 42px; font-size: 16px; } .fields label { min-height: 42px; } .card .open, #cal .acts button, #cal .event { min-height: 42px; } #cal > header button { min-width: 42px; height: 42px; }
 }
 @media (pointer: coarse) and (max-width: 600px) { #bar :is(#menuBtn, #prev, #next) { min-width: 36px; } #title { flex-basis: calc(100% - 186px); } }
 </style>
@@ -227,6 +248,7 @@ applyTheme();
       <button data-add="tasks">To-do list</button>
       <button data-add="image">Image</button>
       <button data-add="link">Link</button>
+      <button data-add="event">Appointment</button>
       <button data-add="timer">Timer</button>
       <button data-add="stopwatch">Stopwatch</button>
       <button data-add="board">Board</button>
@@ -258,6 +280,7 @@ applyTheme();
       <h2>History</h2><p>Select a version to preview it.</p><ol></ol>
     </aside>
   </div>
+  <section id="cal" aria-label="Calendar" hidden></section>
 </div>
 <div id="menu" popover role="menu"></div>
 <input type="file" id="file" accept="image/*" hidden>
@@ -272,7 +295,7 @@ const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())
 const clock = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const fromIso = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
 const dayId = date => "day-" + date;
-const NAMES = { log: "Work log", tasks: "To-do list", diary: "Diary", note: "Note", image: "Image", link: "Link", board: "Board", timer: "Timer", stopwatch: "Stopwatch", idea: "Idea" };
+const NAMES = { log: "Work log", tasks: "To-do list", diary: "Diary", note: "Note", image: "Image", link: "Link", board: "Board", timer: "Timer", stopwatch: "Stopwatch", idea: "Idea", event: "Appointment" };
 
 function el(tag, props = {}, ...kids) {
   const e = document.createElement(tag);
@@ -400,7 +423,7 @@ const redo = () => step("redo", "undo", "Redid a change");
 /* ---------- Navigation ---------- */
 function openSide(on) { document.body.classList.toggle("side-open", on); $("#menuBtn").setAttribute("aria-expanded", on); }
 function go(id) {
-  openSide(false);
+  openSide(false); showCal(false);
   flush(); if (state.boards[id].closed) { bringBack(id, "closed"); save(); }
   if (id !== cur) unfoldTo(state.boards[id]);
   cur = id; sel = null; preview = null; endLink(); selectLink(null); ses(); render(); applyView();
@@ -534,8 +557,10 @@ function drawFrame() {
       el("button", { textContent: "Restore", ariaLabel: `Restore ${boardName(x)}`, onclick: () => restoreBoard(x.id) }))));
   trash.ontoggle = () => trashOpen = trash.open;
   if (!renaming) $("#side").replaceChildren(
-    el("button", { textContent: "Today", onclick: () => go(ensureDay(iso(new Date()))), ...(cur === today ? { "aria-current": "page" } : {}) }),
+    el("button", { textContent: "Today", onclick: () => go(ensureDay(iso(new Date()))), ...(cur === today && $("#cal").hidden ? { "aria-current": "page" } : {}) }),
+    el("button", { textContent: "Calendar", onclick: () => { openSide(false); showCal(true); }, ...($("#cal").hidden ? {} : { "aria-current": "page" }) }),
     ...(days.length ? [el("h2", { textContent: "Other days" }), ...days.map(d => link(d.id, dateName(d.date, { weekday: "short", day: "numeric", month: "short", year: "numeric" })))] : []),
+
     el("h2", { className: "top", textContent: "Boards" }),
     ...(under.get(null) || []).flatMap(row),
     el("button", { className: "add", textContent: "+ New board", onclick: () => addBoard(null) }),
@@ -633,6 +658,9 @@ function cardEl(c) {
     name = el("input", { className: "name", value: c.title, placeholder: NAMES[c.type], ariaLabel: NAMES[c.type] + " name", oninput: () => { c.title = name.value; edit(); } });
     clockBody(c, e, body);
     body.append(area(c.text || "", { placeholder: "Add text", ariaLabel: NAMES[c.type] + " text" }, v => { c.text = v; edit(); }));
+  } else if (c.type === "event") {
+    name = el("input", { className: "name", value: c.title, placeholder: "Appointment", ariaLabel: "What is it?", oninput: () => { c.title = name.value; edit(); } });
+    eventBody(c, body, edit);
   } else if (c.type === "idea") {
     ideaBody(c, e, body, extra, edit);
   } else if (c.type === "board") {
@@ -997,19 +1025,25 @@ function clockBody(c, e, body) {
 function tick() {
   clearTimeout(clockWait); const now = Date.now(), rung = state.rung ??= {}; let next = Infinity, due = false;
   for (const b of Object.values(state.boards)) if (!b.deleted) for (const c of b.cards) {
-    if (c.type !== "timer" || !c.end) continue;
-    if (c.end > now) next = Math.min(next, c.end - now);
-    else if ((rung[c.id] || 0) < c.end) { rung[c.id] = c.end; ringing.push({ id: c.id, board: b.id, end: c.end, title: c.title }); due = true; }
+    if (c.type === "timer" && !c.end) continue;
+    if (c.type === "timer") {
+      if (c.end > now) next = Math.min(next, c.end - now);
+      else if ((rung[c.id] || 0) < c.end) { rung[c.id] = c.end; ringing.push({ id: c.id, board: b.id, text: `${c.title || "Timer"} finished at ${when(c.end)}` }); due = true; }
+    } else if (c.type === "event" && c.remind !== null) {
+      const t = alarmOf(c); if (t > now) { next = Math.min(next, t - now); continue; }
+      if ((rung[c.id] || 0) >= t) continue;
+      rung[c.id] = t; due = true; if (now < ends(c)) ringing.push({ id: c.id, board: b.id, text: `${c.title || "Appointment"}: ${whenText(c)}` });
+    }
   }
   if (!document.hidden && preview === null) for (const c of board().cards) if (isRunning(c, now))
     next = Math.min(next, c.type === "timer" ? (c.end - now) % 1000 || 1000 : 1000 - timeRun(c, now) % 1000);
   clocks.forEach(f => f());
-  if (due) { save(); drawRing(); beep(); }
+  if (due) { save(); drawRing(); if (ringing.length) beep(); }
   if (next < Infinity) clockWait = setTimeout(tick, Math.min(next + 5, 2 ** 31 - 1));
 }
 function drawRing() {
   $("#ring").hidden = !ringing.length;
-  $("#ring").replaceChildren(...ringing.map(r => el("div", {}, el("span", { textContent: `${r.title || "Timer"} finished at ${when(r.end)}` }),
+  $("#ring").replaceChildren(...ringing.map(r => el("div", {}, el("span", { textContent: r.text, title: r.text }),
     el("button", { className: "primary", textContent: "Show", onclick: () => { quiet(r.id); showCard(r.board, r.id); } }),
     el("button", { textContent: "Dismiss", onclick: () => quiet(r.id) }))));
 }
@@ -1032,7 +1066,7 @@ function beep() {
   } catch {}
 }
 // Undoing back to a timer that has already ended must not ring again.
-function hush(b) { for (const c of b.cards) if (c.type === "timer" && c.end && c.end <= Date.now()) (state.rung ??= {})[c.id] = Math.max(state.rung[c.id] || 0, c.end); }
+function hush(b) { b.cards.forEach(mute); for (const c of b.cards) if (c.type === "timer" && c.end && c.end <= Date.now()) (state.rung ??= {})[c.id] = Math.max(state.rung[c.id] || 0, c.end); }
 // An older version comes back with its clocks paused at the time of that version.
 function freeze(b, t) {
   for (const c of b.cards) {
@@ -1040,6 +1074,102 @@ function freeze(b, t) {
     if (c.type === "stopwatch" && c.start) { c.acc = timeRun(c, t); c.start = null; }
   }
 }
+
+/* ---------- Appointments ---------- */
+// An appointment is a card: { title, date, from, to, all, remind, place, text }. remind is in minutes before the start, or null.
+// So it has undo, history and export like every card, and the calendar shows the appointments of all boards.
+const REMIND = [[null, "No reminder"], [0, "At the start"], [5, "5 minutes before"], [10, "10 minutes before"], [15, "15 minutes before"], [30, "30 minutes before"], [60, "1 hour before"], [120, "2 hours before"], [1440, "1 day before"], [10080, "1 week before"]];
+const REMIND_ALL = [[null, "No reminder"], [900, "The day before at 9:00"], [9540, "A week before at 9:00"]];
+const timeOn = (date, t) => { const d = fromIso(date), [h, m] = t.split(":").map(Number); d.setHours(h, m); return d; };
+const nextDate = date => { const d = fromIso(date); d.setDate(d.getDate() + 1); return iso(d); };
+const begins = c => c.all ? fromIso(c.date) : timeOn(c.date, c.from);
+const ends = c => c.all ? fromIso(nextDate(c.date)) : timeOn(c.to < c.from ? nextDate(c.date) : c.date, c.to);      // an end before the start is on the next day
+const alarmOf = c => begins(c) - c.remind * 60000;
+const whenText = c => dateName(c.date, { weekday: "short", day: "numeric", month: "short", year: "numeric" }) + (c.all ? ", all day" : `, ${c.from}–${c.to}`);
+const remindText = c => (c.all ? REMIND_ALL : REMIND).find(r => r[0] === c.remind)?.[1] || "";
+// A reminder whose time has already passed when the appointment is made or changed does not ring.
+function mute(c) { if (c.type === "event" && c.remind !== null) { const t = alarmOf(c), rung = state.rung ??= {}; if (t <= Date.now()) rung[c.id] = Math.max(rung[c.id] || 0, t); else delete rung[c.id]; } }
+function newEvent(date) {
+  const h = date === iso(new Date()) ? Math.min(22, new Date().getHours() + 1) : 9;
+  return { title: "", date, from: pad(h) + ":00", to: pad(h + 1) + ":00", all: false, remind: 15, place: "", text: "" };
+}
+function eventBody(c, body, edit) {
+  const changed = () => { mute(c); edit(); tick(); };
+  const date = el("input", { type: "date", value: c.date, ariaLabel: "Date", oninput: () => { if (date.value) { c.date = date.value; changed(); } } });
+  const from = el("input", { type: "time", value: c.from, ariaLabel: "Starts at", oninput: () => {
+    if (!from.value) return; const mins = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; }, end = (mins(from.value) + mins(c.to) - mins(c.from) + 2880) % 1440;
+    c.from = from.value; to.value = c.to = pad(Math.floor(end / 60)) + ":" + pad(end % 60); changed(); } });      // keeps the length
+  const to = el("input", { type: "time", value: c.to, ariaLabel: "Ends at", oninput: () => { if (to.value) { c.to = to.value; changed(); } } });
+  const all = el("input", { type: "checkbox", checked: c.all, onchange: () => change("Edited appointment", () => { c.all = all.checked; c.remind = c.remind === null ? null : c.all ? 900 : 15; mute(c); }) });
+  const remind = el("select", { ariaLabel: "Reminder", onchange: () => { c.remind = remind.value === "" ? null : +remind.value; changed(); } },
+    ...(c.all ? REMIND_ALL : REMIND).map(([v, text]) => el("option", { value: v ?? "", textContent: text, selected: v === c.remind })));
+  const place = el("input", { value: c.place, placeholder: "Place", ariaLabel: "Place", oninput: () => { c.place = place.value; edit(); } });
+  const send = el("button", { className: "open", textContent: state.inCalendar?.[c.id] ? "Update in calendar app" : "Save to calendar app", onclick: () => toCalendar(c, send) });
+  body.append(el("div", { className: "fields" }, el("div", {}, date, el("label", {}, all, "All day")), ...(c.all ? [] : [el("div", {}, from, el("span", { textContent: "to" }), to)]), remind, place),
+    area(c.text, { placeholder: "Notes", ariaLabel: "Notes" }, v => { c.text = v; edit(); }), send);
+}
+// The phone app puts the appointment straight into the phone's calendar (MainActivity.kt) and then calls androidCalendar.
+// On a computer it goes as an .ics file, which calendar apps can open or import.
+function toCalendar(c, button) {
+  flush();
+  if (window.AndroidFiles?.calendar) {
+    const day = d => Date.UTC(...d.split("-").map((n, i) => n - (i === 1)));      // Android wants whole days in UTC
+    return AndroidFiles.calendar(JSON.stringify({ card: c.id, title: c.title || "Appointment", place: c.place, notes: c.text, begin: c.all ? day(c.date) : +begins(c), end: c.all ? day(nextDate(c.date)) : +ends(c), all: c.all, remind: c.remind ?? -1, saved: state.inCalendar?.[c.id] }));
+  }
+  const file = () => { const url = URL.createObjectURL(new Blob([toIcs(c)], { type: "text/calendar" })); el("a", { href: url, download: (c.title.replace(/[<>:"/\\|?*\x00-\x1f]/g, " ").trim().slice(0, 60) || "Appointment") + ".ics" }).click(); setTimeout(() => URL.revokeObjectURL(url), 30000); say("Saved as a file. Import it in your calendar."); };
+  const tauri = window.__TAURI_INTERNALS__; if (!tauri) return file();
+  const r = button.getBoundingClientRect();
+  showMenu("Save to calendar app", r.left, r.bottom + 4, [["Open in my calendar app", () => tauri.invoke("open_calendar", { ics: toIcs(c) }).then(() => say("Finish saving it in your calendar app"), () => say("No calendar app could be opened. Save it as a file instead."))], ["Save as a file (.ics)", file]]);
+}
+window.androidCalendar = r => {
+  if (r.result === "saved" || r.result === "updated") {
+    (state.inCalendar ??= {})[r.card] = { event: r.event, title: r.title, begin: r.begin }; save(); render();
+    say(r.result === "saved" ? `Saved to the calendar "${r.name}"` : "Updated in the calendar");
+  } else say({ opened: "Finish saving it in your calendar app", cancelled: "Not saved to the calendar" }[r.result] || "It could not be saved to the calendar");
+};
+function toIcs(c) {
+  const safe = s => s.replace(/[\x00-\x09\x0b\x0c\x0e-\x1f]/g, " ").replace(/[\\;,]/g, "\\$&").replace(/\r?\n|\r/g, "\\n"), utc = d => new Date(d).toISOString().replace(/[-:]|\.\d+/g, ""), day = s => s.replace(/-/g, "");
+  const fold = line => { let out = "", n = 0; for (const ch of line) { const b = new TextEncoder().encode(ch).length; if (n + b > 74) { out += "\r\n "; n = 1; } out += ch; n += b; } return out; };      // lines may hold 75 bytes
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Workboard//Workboard//EN", "BEGIN:VEVENT", `UID:${c.id}@workboard`, "DTSTAMP:" + utc(Date.now()),
+    ...(c.all ? ["DTSTART;VALUE=DATE:" + day(c.date), "DTEND;VALUE=DATE:" + day(nextDate(c.date))] : ["DTSTART:" + utc(begins(c)), "DTEND:" + utc(ends(c))]),
+    "SUMMARY:" + safe(c.title || "Appointment"), ...(c.place ? ["LOCATION:" + safe(c.place)] : []), ...(c.text ? ["DESCRIPTION:" + safe(c.text)] : []),
+    ...(c.remind === null ? [] : ["BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + safe(c.title || "Appointment"), c.remind ? `TRIGGER:-PT${c.remind}M` : "TRIGGER:PT0M", "END:VALARM"]),
+    "END:VEVENT", "END:VCALENDAR"].map(fold).join("\r\n") + "\r\n";
+}
+
+/* ---------- Calendar ---------- */
+let calDay = iso(new Date());
+function showCal(on) {
+  const was = !$("#cal").hidden; if (on === was) return;
+  if (on) { flush(); endLink(); selectLink(null); calDay = board().date || iso(new Date()); }
+  $("#cal").hidden = !on; drawFrame(); if (on) { drawCal(); $("#cal .day[aria-pressed=true]").focus(); }
+}
+function drawCal() {
+  const C = $("#cal"); if (C.hidden) return;
+  const sel = fromIso(calDay), y = sel.getFullYear(), m = sel.getMonth(), today = iso(new Date()), first = new Date(y, m, 1), lead = (first.getDay() + 6) % 7, weeks = Math.ceil((lead + new Date(y, m + 1, 0).getDate()) / 7);
+  const on = new Map(); for (const b of Object.values(state.boards)) if (!b.deleted) for (const c of b.cards) if (c.type === "event") on.has(c.date) ? on.get(c.date).push([c, b]) : on.set(c.date, [[c, b]]);
+  for (const l of on.values()) l.sort(([p], [q]) => q.all - p.all || p.from.localeCompare(q.from));
+  const to = (date, keep) => { calDay = date; drawCal(); if (keep) $("#cal .day[aria-pressed=true]").focus(); };
+  const month = n => { const d = new Date(y, m + n, 1); d.setDate(Math.min(sel.getDate(), new Date(y, m + n + 1, 0).getDate())); to(iso(d)); };
+  const openDay = date => go(ensureDay(date)), label = c => (c.all ? "" : c.from + " ") + (c.title || "Appointment");
+  const days = Array.from({ length: weeks * 7 }, (_, i) => {
+    const d = new Date(y, m, 1 - lead + i), date = iso(d), list = on.get(date) || [], used = state.boards[dayId(date)]?.history.length > 1;
+    const e = el("button", { className: "day" + (d.getMonth() === m ? "" : " out") + (used ? " used" : ""), "data-date": date, "aria-pressed": date === calDay, tabIndex: date === calDay ? 0 : -1,
+      ariaLabel: dateName(date, { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + (list.length ? `, ${list.length} appointment${list.length > 1 ? "s" : ""}` : ""), onclick: () => to(date, true), ondblclick: () => openDay(date) },
+      el("b", { textContent: d.getDate() }), ...list.slice(0, 2).map(([c]) => el("i", { textContent: label(c) })), ...(list.length > 2 ? [el("small", { textContent: `+${list.length - 2} more` })] : []));
+    if (date === today) e.setAttribute("aria-current", "date"); return e;
+  });
+  const grid = el("div", { className: "month", role: "group", ariaLabel: "Days" }, ...["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(t => el("span", { textContent: t })), ...days);
+  grid.onkeydown = ev => { const n = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[ev.key]; if (n) { ev.preventDefault(); const d = fromIso(calDay); d.setDate(d.getDate() + n); to(iso(d), true); } };
+  const list = on.get(calDay) || [], step = (text, label, n) => el("button", { className: "step", textContent: text, title: label, ariaLabel: label, onclick: () => { month(n); [...C.querySelectorAll(".step")][n > 0 ? 1 : 0].focus(); } });
+  C.replaceChildren(
+    el("header", {}, el("h2", { textContent: first.toLocaleDateString("en-GB", { month: "long", year: "numeric" }), ariaLive: "polite" }), step("‹", "Previous month", -1), el("button", { textContent: "Today", onclick: () => to(today, true) }), step("›", "Next month", 1),
+      el("button", { className: "ico", title: "Close the calendar", ariaLabel: "Close the calendar", onclick: () => showCal(false) }, icon("close"))),
+    el("div", { className: "both" }, grid, el("div", { className: "list" }, el("h3", { textContent: dateName(calDay, { weekday: "long", day: "numeric", month: "long" }) }),
+      ...(list.length ? list.map(([c, b]) => el("button", { className: "event", title: "Show this appointment", onclick: () => showCard(b.id, c.id) }, el("span", { textContent: c.title || "Appointment" }), el("small", { textContent: (c.all ? "All day" : `${c.from}–${c.to}`) + (c.place ? ", " + c.place : "") + (b.date ? "" : " · " + boardName(b)) }))) : [el("p", { textContent: "No appointments" })]),
+      el("div", { className: "acts" }, el("button", { className: "primary", textContent: "New appointment", onclick: () => { const date = calDay; openDay(date); add("event", newEvent(date)); } }), el("button", { textContent: "Open this day", onclick: () => openDay(calDay) })))));
+}
+$("#bar").addEventListener("click", ev => { if (ev.target.closest("button:not(#menuBtn, #undo, #redo)")) showCal(false); }, true);
 
 /* ---------- Adding cards ---------- */
 function spot() {
@@ -1050,8 +1180,9 @@ function spot() {
 }
 function add(type, data = {}, at = spot()) {
   if (preview !== null) return;
-  const c = { id: uid(), type, w: 260, ...at, ...({ note: { text: "" }, tasks: { title: "", items: [] }, link: { url: "" }, timer: { title: "", total: 1500000, left: 1500000, end: null }, stopwatch: { title: "", acc: 0, start: null }, idea: { text: "", parent: null, f: 20, w: 154 } }[type] || {}), ...data };
+  const c = { id: uid(), type, w: type === "event" ? 290 : 260, ...at, ...(type === "event" ? newEvent(board().date || iso(new Date())) : {}), ...({ note: { text: "" }, tasks: { title: "", items: [] }, link: { url: "" }, timer: { title: "", total: 1500000, left: 1500000, end: null }, stopwatch: { title: "", acc: 0, start: null }, idea: { text: "", parent: null, f: 20, w: 154 } }[type] || {}), ...data };
   change("Added " + NAMES[type].toLowerCase(), () => { if (type === "board") { c.target = newBoard(uid(), data.title || "New board", [], board().date ? {} : { parent: cur }).id; delete board().folded; } board().cards.push(c); sel = c.id; });
+  if (type === "event") return $(`[data-id="${c.id}"] input.name`).focus({ preventScroll: true });
   if (type === "idea") say(matchMedia("(pointer: coarse)").matches ? "Use + Branch to add ideas" : "Tab adds a branch, Enter adds one next to it");
   $(`[data-id="${c.id}"]`).querySelector("textarea, .quick, .open, input.big, [data-b=main]")?.focus({ preventScroll: true });
 }
@@ -1163,7 +1294,7 @@ function resize(ce, c, edge, o, dx, dy) {
 
 // Titles, clock digits and clock text: dragging moves the card, a click without dragging starts typing.
 // With a finger this goes for all text in a card, because the header alone is hard to hit.
-const softField = (t, touch) => t !== document.activeElement && t.matches(touch ? ".card textarea, .card input:not([type=checkbox])" : "input.name, .big, .timer textarea, .stopwatch textarea, .idea textarea");
+const softField = (t, touch) => t !== document.activeElement && t.matches(touch ? ".card textarea, .card input:not([type=checkbox], [type=date], [type=time])" : "input.name, .big, .timer textarea, .stopwatch textarea, .idea textarea");
 const V = $("#view");
 // Two fingers zoom and move the board. "abort" puts back what the first finger had started.
 const fingers = new Map(); let pinch = null, abort = null;
@@ -1259,7 +1390,7 @@ V.addEventListener("pointerdown", ev => {
   if (ce && ev.button === 0) {
     select(ce.dataset.id);
     const edge = edgeAt(ce, ev), field = !edge && softField(ev.target, ev.pointerType === "touch") ? ev.target : null;
-    if (!edge && !field && ev.target.closest("input,textarea,button,a")) return abort = null;
+    if (!edge && !field && ev.target.closest("input,textarea,select,button,a")) return abort = null;
     if (field) document.activeElement?.blur();
     flush();
     const c = board().cards.find(k => k.id === ce.dataset.id), o = measure(ce, c); let moved = false;
@@ -1387,6 +1518,7 @@ function toMarkdown(cards) {
     else if (c.type === "link") add("## Link", safeUrl(c.url) ? `<${safeUrl(c.url)}>` : c.url);
     else if (c.type === "timer") add("## " + (c.title || "Timer"), `${leftText(c, shownNow())} left of ${span(c.total / 1000)}` + (c.text ? "\n\n" + c.text : ""));
     else if (c.type === "stopwatch") add("## " + (c.title || "Stopwatch"), runText(c, shownNow()) + (c.text ? "\n\n" + c.text : ""));
+    else if (c.type === "event") add("## " + (c.title || "Appointment"), [whenText(c), c.place && "Place: " + c.place, c.remind !== null && "Reminder: " + remindText(c).toLowerCase(), c.text && "\n" + c.text].filter(Boolean).join("  \n"));
     else if (c.type === "board") add("## Board", boardName(state.boards[c.target]));
   }
   const by = new Map(cards.map(c => [c.id, c])), called = c => { const t = (c.type === "board" ? boardName(state.boards[c.target]) : c.title || c.text || c.url || "").trim().split("\n")[0]; return NAMES[c.type] + (t ? ` "${t.length > 50 ? t.slice(0, 50) + "…" : t}"` : ""); };
@@ -1415,6 +1547,7 @@ async function toCanvas(picked) {
       d.style.cssText = "width:100%;min-width:0;white-space:pre-wrap;overflow-wrap:break-word" + (o.matches("textarea") ? ";font-size:var(--f)" : ""); n.replaceWith(d);
     });
     c.querySelectorAll(".x,a,.clock").forEach(n => n.remove());
+    if (c.matches(".event")) { const k = shownCards().find(k => k.id === c.dataset.id); c.querySelector(".open").remove(); c.querySelector(".fields").replaceWith(el("div", { textContent: clean([whenText(k), k.place].filter(Boolean).join("\n")) })); c.querySelector(".body > div").style.whiteSpace = "pre-wrap"; }
     c.querySelectorAll(".open").forEach(n => n.replaceWith(el("div", { textContent: clean(n.textContent.replace(/^Open /, "").replace(/^Restore /, "")) })));
     page.append(c); made.set(b.e.dataset.id, c);
   }
@@ -1462,7 +1595,7 @@ $("#restore").onclick = () => {
   const h = board().history[preview]; preview = null;
   load(board(), h.s); freeze(board(), h.t); hush(board()); record("Restored version from " + when(h.t)); render();
 };
-const editing = t => t.matches?.("textarea, input:not([type=checkbox])");
+const editing = t => t.matches?.("textarea, select, input:not([type=checkbox])");
 addEventListener("keydown", ev => {
   const mod = ev.ctrlKey || ev.metaKey, k = ev.key.toLowerCase();
   if (mod && (k === "z" || k === "y")) {
@@ -1475,6 +1608,7 @@ addEventListener("keydown", ev => {
   if (linking && ev.key === "Escape") return endLink();
   if (linking && ev.key === "Enter" && ev.target.matches?.(".card")) { ev.preventDefault(); return pickForLink(ev.target.dataset.id); }
   if (ev.key === "Escape" && document.body.matches(".side-open")) return openSide(false);
+  if (!$("#cal").hidden) { if (ev.key === "Escape" && !$("#menu").matches(":popover-open")) showCal(false); return; }
   if (ev.key === "Escape" && !$("#pick").hidden) return endPick();
   if (ev.key === "Escape" && !$("#exp").hidden) return showExport(false);
   if (ev.key === "Escape") { if (preview !== null) { preview = null; render(); } else document.activeElement?.blur(); return; }
@@ -1493,7 +1627,7 @@ addEventListener("keydown", ev => {
   }
 });
 addEventListener("paste", ev => {
-  if (preview !== null) return;
+  if (preview !== null || !$("#cal").hidden) return;
   const f = [...ev.clipboardData.files].find(k => k.type.startsWith("image/"));
   if (f) { ev.preventDefault(); return addImage(f); }
   if (editing(ev.target)) return;

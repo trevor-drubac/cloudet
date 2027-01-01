@@ -50,6 +50,7 @@ Goals to measure on every release, not results. They are for Windows and Linux; 
 - [ ] Note, to-do, image and link cards
 - [ ] Drag cards, resize them from any edge or corner, and group them in columns
 - [ ] Timer and stopwatch cards that keep counting while the app is closed
+- [ ] Appointment cards with a reminder, a month calendar over all boards, and saving to the calendar app on Windows, Linux and Android
 - [ ] Choose the text size of each card
 - [ ] Connect any two cards with a line: an automatic curve or a path drawn by hand and smoothed, with an optional label, arrows and a choice of thickness
 - [ ] Mind maps that arrange themselves, built from the keyboard
