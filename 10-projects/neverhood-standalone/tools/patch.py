@@ -84,4 +84,40 @@ sub('base/main.cpp', ('''			// Quit unless an error occurred, or Return to launc
 
 			// Clear the active domain
 '''))
+# Damaged game files: upstream draws whatever an animation frame says, past the end of the
+# picture, and crashes later. (The official big demo has such an animation, 40A0C034.)
+sub('engines/neverhood/resource.cpp', ('''void AnimResource::draw(uint frameIndex,''', '''// Whether an RLE frame stays inside its own data and its declared size
+static bool isFrameIntact(const byte *source, const byte *end, int width, int height) {
+	for (int y = 0;;) {
+		if (end - source < 4)
+			return false;
+		const int rows = (int16)READ_LE_UINT16(source), chunks = (int16)READ_LE_UINT16(source + 2);
+		source += 4;
+		if (rows <= 0)
+			return true;
+		y += rows;
+		if (y > height || chunks < 0)
+			return false;
+		for (int i = 0; i < rows * chunks; i++) {
+			if (end - source < 4)
+				return false;
+			const int skip = (int16)READ_LE_UINT16(source), copy = (int16)READ_LE_UINT16(source + 2);
+			source += 4;
+			if (skip < 0 || copy < 0 || skip + copy > width || end - source < copy)
+				return false;
+			source += copy;
+		}
+	}
+}
+
+void AnimResource::draw(uint frameIndex,'''),
+('''	_height = frameInfo.drawOffset.height;
+	if (_replEnabled''', '''	_height = frameInfo.drawOffset.height;
+	if (frameInfo.spriteDataOffs >= _resourceHandle.size() - (uint32)(_spriteData - _resourceHandle.data())
+			|| (_height - 1) * destPitch + _width > destSurface->h * destPitch
+			|| !isFrameIntact(_currSpriteData, _resourceHandle.data() + _resourceHandle.size(), _width, _height)) {
+		debug(1, "AnimResource::draw(%08X) skipped damaged frame %d", _fileHash, frameIndex);
+		return;
+	}
+	if (_replEnabled'''))
 print('patched', root)

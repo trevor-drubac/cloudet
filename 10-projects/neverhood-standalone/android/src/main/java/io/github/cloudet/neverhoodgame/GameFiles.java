@@ -42,7 +42,10 @@ final class GameFiles {
         return s.toString();
     }
 
-    boolean ready() { return missing(game).isEmpty(); }
+    boolean ready() {
+        new File(game, "neverhood.dat").delete();   /* of another ScummVM version: would be used instead of the app's own */
+        return missing(game).isEmpty();
+    }
 
     void begin() throws IOException {
         delete(part);

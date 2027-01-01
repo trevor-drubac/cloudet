@@ -22,10 +22,10 @@ It is the Neverhood engine of [ScummVM](https://www.scummvm.org/) 2026.4.0, comp
 - The mouse icon below it switches between tapping directly and using the screen as a touchpad.
 - Needs a 64-bit phone with Android 7 or newer. Uninstalling deletes the game files and saves.
 
-With USB debugging the files can also be copied straight in, after opening the app once:
+With USB debugging the files can also be copied straight in, after opening the app once (run this in the folder with the files):
 
 ```bash
-adb push neverhood-win/. /sdcard/Android/data/io.github.cloudet.neverhoodgame/files/game/
+adb push a.blb c.blb hd.blb i.blb m.blb s.blb t.blb /sdcard/Android/data/io.github.cloudet.neverhoodgame/files/game/
 ```
 
 ## Build
@@ -39,7 +39,7 @@ On Linux with JDK 17+, Gradle 9.7+ and `ANDROID_HOME` holding platform 37.0, bui
 | Part | What it does |
 | ---- | ------------ |
 | [`build.sh`](build.sh) | Fetches ScummVM and Oboe at fixed versions, compiles the engine, packs the app |
-| [`tools/patch.py`](tools/patch.py) | The changes to ScummVM: direct start, tap to click, Back as Esc, autosave, no list of games |
+| [`tools/patch.py`](tools/patch.py) | The changes to ScummVM: direct start, tap to click, Back as Esc, autosave, no list of games, no crash on damaged animations |
 | [`android/`](android/) | The app around it: one-time import screen, manifest, icon |
 
 Builds are signed with the debug key of the computer they are made on. An APK from another computer cannot update an installed one; uninstall first, which deletes saves.
