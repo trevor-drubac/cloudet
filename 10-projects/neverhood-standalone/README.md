@@ -1,0 +1,57 @@
+---
+title: Neverhood Standalone
+tags: [project, android, game, scummvm]
+created: 2027-01-01
+status: active
+---
+
+# Neverhood Standalone
+
+**An Android app that is just The Neverhood: open it and the game starts.** You need your own copy of the game's data files. ScummVM does not have to be installed.
+
+It is the Neverhood engine of [ScummVM](https://www.scummvm.org/) 2026.4.0, compiled for the phone's processor and cut down to this one game. The sibling project [Neverhood Android](../neverhood-android/README.md) runs the original 1996 program instead, which needs `nhc.exe` from the CD.
+
+## Install and play
+
+1. Copy the folder with the seven `.blb` files (`a c hd i m s t`) to the phone. A `.zip`, `.iso` or `.bin` with them works too.
+2. Install the APK (allow installs from unknown sources) and open **The Neverhood**.
+3. Choose the folder. It is copied into the app once, about 640 MB; the copy on the phone can then be deleted.
+
+- Tap to click. **Back** is Esc: skips a movie, opens the game's own menu.
+- The three lines at the top right open the menu with save, load and options. Autosave runs every five minutes.
+- The mouse icon below it switches between tapping directly and using the screen as a touchpad.
+- Needs a 64-bit phone with Android 7 or newer. Uninstalling deletes the game files and saves.
+
+With USB debugging the files can also be copied straight in, after opening the app once:
+
+```bash
+adb push neverhood-win/. /sdcard/Android/data/io.github.cloudet.neverhoodgame/files/game/
+```
+
+## Build
+
+On Linux with JDK 17+, Gradle 9.7+ and `ANDROID_HOME` holding platform 37.0, build-tools 36, NDK 23.2.8568313 and CMake:
+
+```bash
+./build.sh
+```
+
+| Part | What it does |
+| ---- | ------------ |
+| [`build.sh`](build.sh) | Fetches ScummVM and Oboe at fixed versions, compiles the engine, packs the app |
+| [`tools/patch.py`](tools/patch.py) | The changes to ScummVM: direct start, tap to click, Back as Esc, autosave, no list of games |
+| [`android/`](android/) | The app around it: one-time import screen, manifest, icon |
+
+Builds are signed with the debug key of the computer they are made on. An APK from another computer cannot update an installed one; uninstall first, which deletes saves.
+
+## Status
+
+Tested in an Android 7 emulator with the [free official demo](https://downloads.scummvm.org/frs/demos/neverhood/): import, intro movie, playing by touch, save, load, leaving and returning, quitting, updating the app.
+
+- [x] Built and tested with the demo
+- [ ] Try it with the full game
+- [ ] Try it on a real phone
+
+## Licence
+
+ScummVM is under the GNU GPL version 3 or later, and so is this app, including the files in this folder. Anyone who gets the APK may also have its source: this folder plus ScummVM at the tag in `build.sh`. The game's own files are not covered and must not be shared or committed.

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_name">The Neverhood</string>
+    <string name="intro">Add your own copy of The Neverhood. You only do this once.\n\nChoose the folder that holds A.BLB, C.BLB, HD.BLB, I.BLB, M.BLB, S.BLB and T.BLB, or a .zip or disc image (.iso, .bin) with them. About 640 MB is copied into the app.</string>
+    <string name="pick_folder">Choose folder</string>
+    <string name="pick_file">Choose ZIP or disc image</string>
+    <string name="copying">Copying %1$s\n%2$d MB so far. Keep this screen open.</string>
+    <string name="failed">That did not work: %1$s</string>
+    <string name="missing">not found: %1$s</string>
+</resources>

@@ -24,6 +24,7 @@ Top-level folders are numbered so they sort in a fixed order:
   - [Development environment](10-projects/workboard/Development%20Environment.md): installed tools, configuration, build commands and measurements
   - [Test app](10-projects/workboard/app/): bare Tauri app used to measure memory and start time
 - [Neverhood Android](10-projects/neverhood-android/README.md): Android port of the-neverhood-pc, plays your own copy of The Neverhood (untested with the real game)
+- [Neverhood Standalone](10-projects/neverhood-standalone/README.md): The Neverhood as its own Android app, built on ScummVM's engine, plays your own copy (tested with the free demo)
 
 ### Reference
 

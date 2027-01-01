@@ -1,0 +1,33 @@
+plugins { id 'com.android.application' version '9.3.2' }
+
+// Set by ../build.sh
+def scummvm = providers.gradleProperty('scummvm').get()
+def built = providers.gradleProperty('built').get()     // lib/<abi>/libscummvm.so and assets/
+
+layout.buildDirectory = file("$built/gradle")
+
+android {
+    namespace = 'org.scummvm.scummvm'                   // the engine looks its Java classes up by this name
+    compileSdk { version = release(37) }
+    enableKotlin = false
+    defaultConfig {
+        applicationId = 'io.github.cloudet.neverhoodgame'
+        minSdk = 24
+        targetSdk = 36
+        versionCode = 1
+        versionName = '0.1'
+    }
+    sourceSets {
+        main {
+            manifest.srcFile 'src/main/AndroidManifest.xml'
+            java.srcDirs = ['src/main/java', "$scummvm/backends/platform/android"]
+            res.srcDirs = ["$scummvm/dists/android/res", 'src/main/res']
+            assets.srcDirs = ["$built/assets"]
+            jniLibs.srcDirs = ["$built/lib"]
+        }
+    }
+    buildTypes { release { minifyEnabled = false; signingConfig = signingConfigs.debug } }   // a test key: see README
+    compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+    lint { checkReleaseBuilds = false }
+}
+dependencies { implementation 'androidx.annotation:annotation:1.10.0' }
