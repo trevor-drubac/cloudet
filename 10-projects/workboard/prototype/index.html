@@ -117,7 +117,7 @@ input.big:not(:read-only):hover { background: var(--hover); }
 #ring { top: 12px; left: 50%; transform: translateX(-50%); z-index: 15; padding: 8px 8px 8px 14px; border-color: var(--time) !important; }
 #ring div { display: flex; gap: 8px; align-items: center; white-space: nowrap; } #ring span { flex: 1; max-width: 340px; overflow: hidden; text-overflow: ellipsis; }
 .links { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
-.links .line { fill: none; stroke: var(--plain); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; } .links .tip { fill: var(--plain); }
+.links .line { fill: none; stroke: var(--plain); stroke-width: var(--w, 2); stroke-linejoin: round; stroke-linecap: round; } .links .tip { fill: var(--plain); }
 .links .hit { fill: none; stroke: transparent; stroke-width: 16; pointer-events: stroke; cursor: pointer; outline: none; }
 .links .hit:hover ~ .line, .links .on .line { stroke: var(--focus); } .links .hit:hover ~ .tip, .links .on .tip { fill: var(--focus); }
 .links text { fill: var(--text); font-size: 13px; text-anchor: middle; dominant-baseline: middle; paint-order: stroke; stroke: var(--canvas); stroke-width: 6px; stroke-linejoin: round; }
@@ -234,7 +234,7 @@ applyTheme();
       <button data-add="connect" title="Draw a line between two cards">Connect</button>
     </div>
     <div id="linkHint" role="status" hidden><span></span><button>Cancel</button></div>
-    <div id="linkTool" role="group" aria-label="Connection" hidden><input placeholder="Add a label" aria-label="Connection label"><button id="linkArrow"></button><button id="linkDraw" title="Draw this line again" aria-label="Draw this line again"></button><button id="linkDel">Delete</button></div>
+    <div id="linkTool" role="group" aria-label="Connection" hidden><input placeholder="Add a label" aria-label="Connection label"><button id="linkArrow"></button><button id="linkWidth"></button><button id="linkDraw" title="Draw this line again" aria-label="Draw this line again"></button><button id="linkDel">Delete</button></div>
     <div id="ring" role="alert" hidden></div>
     <div id="map"><canvas aria-hidden="true" title="Click or drag to move around the board"></canvas><button id="fitAll">Show whole board</button></div>
     <div id="banner" hidden><span></span><button id="restore" class="primary">Restore this version</button><button id="closePrev">Back to now</button></div>
@@ -669,6 +669,7 @@ function removeCard(id) {
 // A board keeps them as links: { id, a, b, text, arrow }. a and b are card ids; arrow is "end" (the default), "both", "none" or "start".
 const svg = (tag, props = {}, ...kids) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in props) e.setAttribute(k, props[k]); e.append(...kids); return e; };
 const LINKS = svg("svg", { class: "links" }), ARROWS = { end: "→", both: "↔", none: "—", start: "←" };
+const WIDTHS = { thin: 1.25, normal: 2, thick: 4, bold: 7 }, TIPS = { thin: 9, normal: 11, thick: 17, bold: 25 };     // the line, and the length of its arrowhead
 let selLink = null, linking = null, linksDrawn = "", swallow = false;
 const shownLinks = () => (preview === null ? board().links : JSON.parse(board().history[preview].s).links) || [];
 const linkById = id => board().links?.find(l => l.id === id);
@@ -704,41 +705,80 @@ function penPath(pts, p, q, z) {
   const share = (v, from, size) => Math.round(Math.max(0, Math.min(1, (v - from) / size)) * 1000) / 1000, n = s.length - 1, r = v => Math.round(v * 10) / 10;
   const a = [share(s[0].x, p.x, p.w), share(s[0].y, p.y, p.h)], b = [share(s[n].x, q.x, q.w), share(s[n].y, q.y, q.h)], A = spotIn(p, a), B = spotIn(q, b);
   let len = 0; const at = s.map((k, i) => len += i ? gap(k, s[i - 1]) : 0);
-  return { a, b, p: s.slice(1, -1).map((k, i) => { const t = Math.round(at[i + 1] / len * 1000) / 1000, m = mix(A, B, t); return [t, r(k.x - m.x), r(k.y - m.y)]; }) };
+  return { a, b, s: Math.round(Math.min(48, 16 / z)), p: s.slice(1, -1).map((k, i) => { const t = Math.round(at[i + 1] / len * 1000) / 1000, m = mix(A, B, t); return [t, r(k.x - m.x), r(k.y - m.y)]; }) };
+}
+// Evens out a hand-drawn line: wobbles up to about the given size go away, larger bends and both ends stay.
+function smooth(pts, size) {
+  const at = [0]; for (let i = 1; i < pts.length; i++) at.push(at[i - 1] + gap(pts[i], pts[i - 1]));
+  const len = at.at(-1), n = Math.max(2, Math.min(240, Math.ceil(len / 4))), step = len / n; if (!len) return pts;
+  let out = [pts[0]]; for (let i = 1, k = 1; i < n; i++) { while (at[k] < i * step) k++; out.push(mix(pts[k - 1], pts[k], (i * step - at[k - 1]) / (at[k] - at[k - 1]))); } out.push(pts.at(-1));
+  for (let r = Math.round(2 * (Math.min(size, len / 12) / step) ** 2); r > 0; r--) out = out.map((p, i) => i && i < n ? { x: (out[i - 1].x + 2 * p.x + out[i + 1].x) / 4, y: (out[i - 1].y + 2 * p.y + out[i + 1].y) / 4 } : p);
+  return out;
+}
+// Points close together are a small hook at a corner. They become one point, where the lines before and after them meet.
+function tidyCorners(k, near) {
+  const out = [k[0]];
+  for (let i = 1; i < k.length - 1; i++) {
+    let j = i; while (j + 1 < k.length - 1 && gap(k[i], k[j + 1]) < near) j++;
+    if (j > i) {
+      const o = out.at(-1), a = k[i], b = k[j], n = k[j + 1], ux = a.x - o.x, uy = a.y - o.y, vx = b.x - n.x, vy = b.y - n.y, det = ux * vy - uy * vx, mid = mix(a, b, .5);
+      const t = det ? ((n.x - o.x) * vy - (n.y - o.y) * vx) / det : 0, meet = { x: o.x + ux * t, y: o.y + uy * t };
+      out.push(det && gap(meet, mid) < near ? meet : mid);
+    } else out.push(k[i]);
+    i = j;
+  }
+  return [...out, k.at(-1)];
 }
 // The smooth line through the points, from the edge of card p to the edge of card q. Gives null when the cards cover all of it.
-function penRoute(path, p, q) {
-  const A = spotIn(p, path.a), B = spotIn(q, path.b), k = [A, ...path.p.map(([t, x, y]) => { const m = mix(A, B, t); return { x: m.x + x, y: m.y + y }; }), B], all = [A];
+function penRoute(path, p, q, tip) {
+  const A = spotIn(p, path.a), B = spotIn(q, path.b), size = path.s ?? 16;
+  // Even out the hand's path, keep only the points that matter, and draw a round line through those.
+  const k = tidyCorners(simpler(smooth([A, ...path.p.map(([t, x, y]) => { const m = mix(A, B, t); return { x: m.x + x, y: m.y + y }; }), B], size), size / 4), size * 2); let all = [A];
+  // At a gentle bend the line flows through the point. At a sharp corner it does not, so that it cannot swing past it.
+  const flow = k.map((c, i) => {
+    const o = k[i - 1], n = k[i + 1]; if (!o || !n) return { x: 0, y: 0, end: true };
+    const u = gap(o, c) || 1, v = gap(c, n) || 1, x = (c.x - o.x) / u + (n.x - c.x) / v, y = (c.y - o.y) / u + (n.y - c.y) / v, h = Math.hypot(x, y) || 1, s = Math.max(0, ((c.x - o.x) * (n.x - c.x) + (c.y - o.y) * (n.y - c.y)) / u / v);
+    return { x: x / h * s, y: y / h * s };
+  });
   for (let i = 0; i < k.length - 1; i++) {
-    const a = k[i], b = k[i + 1], o = k[i - 1] || a, n = k[i + 2] || b, steps = Math.max(1, Math.min(10, Math.ceil(gap(a, b) / 6)));
-    const f = (g, t) => .5 * (2 * a[g] + (b[g] - o[g]) * t + (2 * o[g] - 5 * a[g] + 4 * b[g] - n[g]) * t * t + (3 * a[g] - o[g] - 3 * b[g] + n[g]) * t ** 3);
+    const a = k[i], b = k[i + 1], L = gap(a, b), steps = Math.max(1, Math.min(24, Math.ceil(L / 6)));
+    const u = flow[i], v = flow[i + 1], m = (g, w, other) => w.end ? 1.5 * (b[g] - a[g]) - other[g] * L / 2 : w[g] * L;
+    const f = (g, t) => { const s = m(g, u, v), e = m(g, v, u.end ? { x: 0, y: 0 } : u); return a[g] + s * t + (3 * (b[g] - a[g]) - 2 * s - e) * t * t + (2 * (a[g] - b[g]) + s + e) * t ** 3; };
     for (let s = 1; s < steps; s++) all.push({ x: f("x", s / steps), y: f("y", s / steps) });
     all.push(b);
   }
+  all = smooth(all, size);
   const edge = (inside, out, box) => { for (let n = 0; n < 12; n++) { const m = mix(inside, out, .5); inBox(m, box) ? inside = m : out = m; } return out; };
   const end = all.findIndex((c, i) => i && inBox(c, q) && !all.slice(i).some(d => inBox(d, p) && !inBox(d, q))); if (end < 1) return null;
   let start = end - 1; while (start >= 0 && !inBox(all[start], p)) start--;
   if (start < 0 || start + 1 >= end) return null;
   const pts = [edge(all[start], all[start + 1], p), ...all.slice(start + 1, end), edge(all[end], all[end - 1], q)];
-  return pathRoute(pts);
+  return pathRoute(pts, tip);
 }
-function pathRoute(pts) {
+function pathRoute(pts, tip = 11) {
   const at = [0]; for (let i = 1; i < pts.length; i++) at.push(at[i - 1] + gap(pts[i], pts[i - 1]));
   const len = at.at(-1), on = d => { let i = 1; while (i < pts.length - 1 && at[i] < d) i++; return mix(pts[i - 1], pts[i], (d - at[i - 1]) / (at[i] - at[i - 1] || 1)); };
   if (len < 14) return null;
+  const size = Math.min(tip, len * .4), trim = size * .73;
   const way = (p, q) => { const g = gap(p, q) || 1; return { x: (q.x - p.x) / g, y: (q.y - p.y) / g }; }, a = pts[0], b = pts.at(-1);
-  const cut = (s, e) => [s ? on(8) : a, ...pts.filter((_, i) => at[i] > s * 8 && at[i] < len - e * 8), e ? on(len - 8) : b];
-  return { a, b, da: way(a, on(11)), db: way(on(len - 11), b), pts, cut, mid: on(len / 2) };
+  const cut = (s, e) => [s ? on(trim) : a, ...pts.filter((_, i) => at[i] > s * trim && at[i] < len - e * trim), e ? on(len - trim) : b];
+  return { a, b, da: way(a, on(size)), db: way(on(len - size), b), size, pts, cut, mid: on(len / 2) };
 }
-const lineOf = (l, p, q) => l.path && penRoute(l.path, p, q) || route(p, q, l.color);
+const lines = new WeakMap();      // the last result for each hand-drawn line, as the overview map asks for it again
+function lineOf(l, p, q) {
+  if (!l.path) return route(p, q, l.color);
+  const tip = TIPS[l.width] || TIPS.normal, key = [p.x, p.y, p.w, p.h, q.x, q.y, q.w, q.h, tip].join(), had = lines.get(l.path); if (had?.key === key) return had.r;
+  const r = penRoute(l.path, p, q, tip) || route(p, q); lines.set(l.path, { key, r }); return r;
+}
 const inked = list => { const at = new Map(list.map(b => [b.e.dataset.id, b])); return allLinks().filter(l => l.path && at.has(l.a) && at.has(l.b)).flatMap(l => lineOf(l, at.get(l.a), at.get(l.b)).pts || []).map(p => ({ ...p, w: 0, h: 0 })); };
 function linkShape(l, r, on) {
   const kind = l.arrow || "end", { a, b, c, e } = r, atEnd = kind === "end" || kind === "both", atStart = kind === "start" || kind === "both", da = r.da || r.d, db = r.db || r.d;
-  const from = atStart ? { x: a.x + da.x * 8, y: a.y + da.y * 8 } : a, to = atEnd ? { x: b.x - db.x * 8, y: b.y - db.y * 8 } : b;
+  const full = TIPS[l.width] || TIPS.normal, T = r.size || Math.max(Math.min(full, 11), Math.min(full, gap(a, b) * .4)), H = T / 2, k = T * .73;
+  const from = atStart ? { x: a.x + da.x * k, y: a.y + da.y * k } : a, to = atEnd ? { x: b.x - db.x * k, y: b.y - db.y * k } : b;
   const path = r.cut ? "M" + r.cut(+atStart, +atEnd).map(p => p.x.toFixed(1) + " " + p.y.toFixed(1)).join("L") : `M${from.x} ${from.y}C${c.x} ${c.y} ${e.x} ${e.y} ${to.x} ${to.y}`;
-  const tip = (p, s, d = s > 0 ? db : da) => svg("path", { class: "tip", d: `M${p.x} ${p.y}L${p.x - s * d.x * 11 - d.y * 5.5} ${p.y - s * d.y * 11 + d.x * 5.5}L${p.x - s * d.x * 11 + d.y * 5.5} ${p.y - s * d.y * 11 - d.x * 5.5}Z` });
+  const tip = (p, s, d = s > 0 ? db : da) => svg("path", { class: "tip", d: `M${p.x} ${p.y}L${p.x - s * d.x * T - d.y * H} ${p.y - s * d.y * T + d.x * H}L${p.x - s * d.x * T + d.y * H} ${p.y - s * d.y * T - d.x * H}Z` });
   if (l.color) return svg("g", { style: "--plain:" + l.color }, svg("path", { class: "line", d: path }));    // part of a mind map
-  const g = svg("g", { class: on ? "on" : "" }, svg("path", { class: "hit", d: path, "data-link": l.id, tabindex: 0, role: "button", "aria-label": "Connection" + (l.text ? ": " + l.text : "") }), svg("path", { class: "line", d: path }));
+  const g = svg("g", { class: on ? "on" : "", style: "--w:" + (WIDTHS[l.width] || WIDTHS.normal) }, svg("path", { class: "hit", d: path, "data-link": l.id, tabindex: 0, role: "button", "aria-label": "Connection" + (l.text ? ": " + l.text : "") }), svg("path", { class: "line", d: path }));
   if (atEnd) g.append(tip(b, 1)); if (atStart) g.append(tip(a, -1));
   if (l.text) { const t = svg("text", { x: r.mid.x, y: r.mid.y }); t.textContent = l.text; g.append(t); }
   return g;
@@ -746,12 +786,12 @@ function linkShape(l, r, on) {
 // Runs together with the overview map, and only touches the page when a line really changed.
 function drawLinks(list) {
   const at = new Map(list.map(b => [b.e.dataset.id, b])), all = allLinks().filter(l => at.has(l.a) && at.has(l.b)).map(l => [l, lineOf(l, at.get(l.a), at.get(l.b))]);
-  const draft = linking?.pen ? pathRoute(linking.pen) : linking?.at && at.has(linking.from) ? route(at.get(linking.from), { ...linking.at, w: 0, h: 0 }) : null;
+  const draft = linking?.pen ? pathRoute(linking.pen, TIPS[state.width]) : linking?.at && at.has(linking.from) ? route(at.get(linking.from), { ...linking.at, w: 0, h: 0 }) : null;
   const key = JSON.stringify([all, draft, selLink]);
   if (key !== linksDrawn) {
     linksDrawn = key; const focused = document.activeElement?.dataset?.link;
     LINKS.replaceChildren(...all.map(([l, r]) => linkShape(l, r, l.id === selLink)));
-    if (draft) { const g = linkShape({ id: "" }, draft); g.setAttribute("class", "draft"); g.querySelector(".hit").remove(); LINKS.append(g); }
+    if (draft) { const g = linkShape({ id: "", width: state.width }, draft); g.setAttribute("class", "draft"); g.querySelector(".hit").remove(); LINKS.append(g); }
     if (focused) LINKS.querySelector(`[data-link="${focused}"]`)?.focus({ preventScroll: true });
   }
   const s = preview === null && all.find(([l]) => l.id === selLink), T = $("#linkTool"); T.hidden = !s;
@@ -765,7 +805,10 @@ function selectLink(id) {
   if (l) { sel = null; document.querySelectorAll(".card.sel").forEach(e => e.classList.remove("sel")); $("#linkTool input").value = l.text || ""; showArrow(l); }
   drawMap();
 }
-function showArrow(l) { const k = l.arrow || "end"; $("#linkArrow").textContent = ARROWS[k]; $("#linkArrow").title = "Change the arrow"; $("#linkArrow").ariaLabel = "Change the arrow, now: " + k; }
+function showArrow(l) { const k = l.arrow || "end"; $("#linkArrow").textContent = ARROWS[k]; $("#linkArrow").title = "Change the arrow"; $("#linkArrow").ariaLabel = "Change the arrow, now: " + k;
+  const w = l.width || "normal", W = $("#linkWidth"); W.title = "Change the thickness"; W.ariaLabel = "Change the thickness, now: " + w;
+  W.replaceChildren(svg("svg", { class: "icon", viewBox: "0 0 24 24", "aria-hidden": "true", style: "stroke-width:" + WIDTHS[w] * 1.2 }, svg("path", { d: "M4 12h16" })));
+}
 function deleteLink(id) { change("Deleted a connection", () => board().links = board().links.filter(l => l.id !== id)); selectLink(null); }
 // Connecting the same two cards again gives their line a new shape.
 function connect(a, b, pen) {
@@ -773,7 +816,7 @@ function connect(a, b, pen) {
   if (old && !pen && !old.path) { selectLink(old.id); return say("Those cards are already connected"); }
   const turned = old && old.a !== a, path = pen && penPath(turned ? [...pen].reverse() : pen, at.get(turned ? b : a), at.get(turned ? a : b), view().z);
   if (old) { change(path ? "Redrew a connection" : "Made a connection automatic", () => path ? old.path = path : delete old.path); return selectLink(old.id); }
-  const l = { id: uid(), a, b, ...(path ? { path } : {}) }; change("Connected two cards", () => board().links = [...(board().links || []), l]); selectLink(l.id);
+  const l = { id: uid(), a, b, ...(path ? { path } : {}), ...(state.width ? { width: state.width } : {}) }; change("Connected two cards", () => board().links = [...(board().links || []), l]); selectLink(l.id);
 }
 function startLink(from) {
   if (preview !== null) return; flush(); select(null); linking = { from }; $("#view").classList.add("linking"); linkHint();
@@ -790,6 +833,11 @@ $("#linkDraw").append(icon("draw")); $("#linkDraw").onclick = () => { selectLink
 $("#linkArrow").onclick = () => {
   const l = linkById(selLink), k = Object.keys(ARROWS), next = k[(k.indexOf(l.arrow || "end") + 1) % k.length];
   change("Changed an arrow", () => l.arrow = next); showArrow(l);
+};
+// The next new line gets the thickness that was chosen last.
+$("#linkWidth").onclick = () => {
+  const l = linkById(selLink), k = Object.keys(WIDTHS), next = k[(k.indexOf(l.width || "normal") + 1) % k.length], w = next === "normal" ? undefined : next;
+  state.width = w; change("Changed the thickness of a line", () => w ? l.width = w : delete l.width); showArrow(l);
 };
 $("#linkTool input").oninput = ev => { const l = linkById(selLink); l.text = ev.target.value; typed("Labelled a connection", "link" + l.id); };
 $("#linkTool input").onkeydown = ev => { if (ev.key === "Enter" && !ev.isComposing) ev.target.blur(); };
