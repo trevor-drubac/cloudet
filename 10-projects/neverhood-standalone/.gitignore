@@ -12,3 +12,4 @@ __pycache__/
 *.bin
 *.cue
 *.blb
+!download/neverhood.apk

@@ -14,7 +14,7 @@ It is the Neverhood engine of [ScummVM](https://www.scummvm.org/) 2026.4.0, comp
 ## Install and play
 
 1. Copy the folder with the seven `.blb` files (`a c hd i m s t`) to the phone. A `.zip`, `.iso` or `.bin` with them works too.
-2. Install the APK (allow installs from unknown sources) and open **The Neverhood**.
+2. Install [the APK](https://github.com/trevor-drubac/cloudet/raw/claude/amazing-goodall-hmzgxy/10-projects/neverhood-standalone/download/neverhood.apk) (no game files inside; allow installs from unknown sources) and open **The Neverhood**.
 3. Choose the folder. It is copied into the app once, about 640 MB; the copy on the phone can then be deleted.
 
 - Tap to click. **Back** is Esc: skips a movie, opens the game's own menu.
