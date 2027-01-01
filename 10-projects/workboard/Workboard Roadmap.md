@@ -53,7 +53,7 @@ Goals to measure on every release, not results. They are for Windows and Linux; 
 - [ ] Choose the text size of each card
 - [ ] Connect any two cards with a line, with an optional label and arrows
 - [ ] Mind maps that arrange themselves, built from the keyboard
-- [ ] Project boards, and boards inside boards
+- [ ] Project boards, and boards inside boards, shown as a tree in the side menu: add a sub-board, or move a board under another
 - [ ] Undo and redo
 - [ ] Version history: preview and restore any card or board, including deleted ones
 - [ ] Save automatically, with safe file writes so nothing is lost

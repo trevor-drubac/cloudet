@@ -23,7 +23,7 @@
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
-body { display: grid; grid-template-columns: 216px 1fr; font: 14px/1.5 "Segoe UI", system-ui, sans-serif; color: var(--text); background: var(--canvas); overflow: hidden; }
+body { display: grid; grid-template-columns: 244px 1fr; font: 14px/1.5 "Segoe UI", system-ui, sans-serif; color: var(--text); background: var(--canvas); overflow: hidden; }
 button, input, textarea { font: inherit; color: inherit; }
 button { border: 0; background: none; border-radius: 6px; padding: 5px 9px; cursor: pointer; }
 button:hover:not(:disabled) { background: var(--hover); }
@@ -37,12 +37,18 @@ button:disabled { opacity: .4; cursor: default; }
 #side details { margin-top: 12px; } #side summary { padding: 4px 9px; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; border-radius: 6px; }
 #side .gone { display: flex; align-items: center; padding-left: 9px; } #side .gone span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 #side .gone button { width: auto; color: var(--focus); }
-#side .item { display: flex; align-items: center; } #side .item > button:first-child { flex: 1; min-width: 0; }
-#side .item .more { width: auto; padding: 5px 8px; color: var(--muted); opacity: 0; }
-#side .item:hover .more, #side .item .more:focus-visible, #side [aria-current] + .more { opacity: 1; }
+.icon { display: block; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+#side .item { display: flex; align-items: center; border-radius: 6px; } #side .item .go { flex: 1; min-width: 0; padding-left: 4px; }
+#side .item :is(.fold, .more) { display: grid; place-items: center; width: 28px; height: 30px; padding: 0; color: var(--muted); } #side .item .fold:disabled { visibility: hidden; }
+#side .fold .icon { width: 18px; height: 18px; transition: transform .12s; } #side .fold[aria-expanded=true] .icon { transform: rotate(90deg); }
+#side .item .more { opacity: 0; } #side .item:hover .more, #side .item .more:focus-visible, #side [aria-current] + .more { opacity: 1; }
+/* The line to the left of sub-boards. Deep levels move in less, so that names stay readable. */
+#side .kids { margin-left: 13px; border-left: 1px solid var(--line); } #side .kids .kids .kids .kids { margin-left: 5px; }
+#side .lifted { opacity: .45; } #side .drop { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: 6px; } .moving, .moving * { cursor: grabbing !important; }
 #side .rename { width: 100%; padding: 4px 8px; border: 1px solid var(--focus); border-radius: 6px; background: var(--card); }
 #menu { position: fixed; margin: 0; padding: 4px; min-width: 150px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); }
-#menu button { display: block; width: 100%; text-align: left; }
+#menu { max-width: min(320px, calc(100vw - 16px)); max-height: min(70vh, 460px); overflow-y: auto; } #menu p { margin: 4px 9px 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
+#menu button { display: block; width: 100%; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #side .foot { margin-top: auto; padding: 16px 9px 0; font-size: 12px; color: var(--muted); }
 #side .foot button { padding: 4px 0; font-size: 12px; text-decoration: underline; }
 #side .theme { display: flex; align-items: center; gap: 2px; margin-bottom: 12px; } #side .theme span { flex: 1; }
@@ -50,6 +56,7 @@ button:disabled { opacity: .4; cursor: default; }
 
 #main { display: grid; grid-template-rows: auto 1fr; min-width: 0; min-height: 0; }
 #bar { display: flex; align-items: center; gap: 4px; padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--line); min-width: 0; }
+:is(#menuBtn, #prev, #next, #zout, #zin) { font-size: 21px; line-height: 21px; min-width: 32px; }
 #title { flex: 1; min-width: 60px; font-size: 17px; font-weight: 600; border: 0; background: none; padding: 3px 6px; border-radius: 6px; text-overflow: ellipsis; }
 #status { color: var(--muted); font-size: 12px; margin: 0 8px; white-space: nowrap; }
 #status.bad { color: #c23b22; font-weight: 600; }
@@ -58,7 +65,7 @@ button:disabled { opacity: .4; cursor: default; }
 #view.panning { cursor: grabbing; }
 .card.idea { --c: var(--plain); border: 2px solid var(--c); border-radius: 18px; }
 .card.idea > header { display: none; position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); padding: 3px; gap: 0; white-space: nowrap; cursor: default; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); }
-.card.idea.sel > header { display: flex; } .card.idea.sel { z-index: 8; } .card.idea > header .x { font-size: 12px; }
+.card.idea.sel > header { display: flex; } .card.idea.sel { z-index: 8; } 
 .card.idea .body { padding: 5px 12px; cursor: move; } .card.idea textarea { overflow-wrap: anywhere; } .card.idea:not(.root) textarea:not(:focus), .card.idea.root textarea:not(:focus) { cursor: move; }
 .card.idea.root { background: var(--c); --c: var(--focus); border-radius: 24px; } .card.idea.root :is(textarea, .body div) { color: var(--on); font-weight: 600; } .card.idea.root textarea::placeholder { color: var(--on); opacity: .75; }
 .card.idea::after { display: none; } .card.idea.drop { outline: 3px solid var(--focus); outline-offset: 3px; }
@@ -70,8 +77,8 @@ button:disabled { opacity: .4; cursor: default; }
 .card { --c: var(--plain); position: absolute; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); cursor: default; }
 .card.log { --c: var(--work); } .card.tasks { --c: var(--task); } .card.diary { --c: var(--diary); } .card:is(.timer, .stopwatch) { --c: var(--time); }
 .card.sel { border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus), var(--shadow); }
-.card > header { display: flex; align-items: center; gap: 6px; padding: 6px 6px 2px 12px; cursor: move; touch-action: none; }
-.card > header .name { flex: 1; min-width: 0; font-weight: 600; color: var(--c); border: 0; background: none; padding: 0; }
+.card > header { display: flex; align-items: center; gap: 2px; min-height: 34px; padding: 3px 4px 0 12px; cursor: move; touch-action: none; }
+.card > header .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; font-weight: 600; color: var(--c); border: 0; background: none; padding: 0; }
 .card > header small { color: var(--muted); }
 .card .x { padding: 0 7px; color: var(--muted); opacity: 0; }
 .card:hover .x, .card.sel .x, .x:focus-visible { opacity: 1; }
@@ -80,18 +87,19 @@ button:disabled { opacity: .4; cursor: default; }
 .card:is(.timer, .stopwatch) .body, .card :is(input.name, .big):not(:focus) { cursor: move; } .card:is(.timer, .stopwatch) textarea { margin-top: 10px; }
 .card textarea { display: block; width: 100%; border: 0; background: none; resize: none; padding: 0; overflow: hidden; outline: none; }
 .card { --f: 14px; } .card :is(textarea, .rows), .card:is(.log, .tasks) .quick { font-size: var(--f); }
-.card .size { padding: 0 4px; font-size: 12px; font-weight: 600; white-space: nowrap; } .card .size:disabled { visibility: hidden; }
+.card > header .x { height: 30px; color: var(--text); white-space: nowrap; } .card .ico { flex-shrink: 0; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; }
+.card .size { padding: 0 5px; font-size: 14px; font-weight: 600; white-space: nowrap; } .card .size:disabled { visibility: hidden; }
 .card .rows { list-style: none; margin: 0; padding: 0; }
 .card .rows li { display: flex; gap: 8px; align-items: flex-start; padding: 3px 0; }
 .rows time { color: var(--muted); font-variant-numeric: tabular-nums; }
 .rows input[type=checkbox] { flex-shrink: 0; margin: calc(var(--f) * .75 - 7px) 0 0; width: 15px; height: 15px; accent-color: var(--task); }
 .rows .done { color: var(--muted); text-decoration: line-through; }
-.rows .x { opacity: 0; line-height: 21px; } .rows li:hover .x, .rows .x:focus-visible { opacity: 1; }
+.rows .x { opacity: 0; width: 26px; height: 26px; margin: -2px 0; } .rows li:hover .x, .rows .x:focus-visible { opacity: 1; }
 .quick { width: 100%; margin-top: 6px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--canvas); }
 .card img { display: block; width: 100%; flex-shrink: 0; border-radius: 4px; -webkit-user-drag: none; }
 .card a { color: var(--focus); overflow-wrap: anywhere; }
 .open { width: 100%; background: var(--hover); padding: 8px; }
-.card::after { content: ""; position: absolute; right: 4px; bottom: 4px; width: 7px; height: 7px; border: solid var(--muted); border-width: 0 2px 2px 0; opacity: 0; pointer-events: none; }
+.card::after { content: ""; position: absolute; right: 4px; bottom: 4px; width: 11px; height: 11px; border: solid var(--muted); border-width: 0 3px 3px 0; opacity: 0; pointer-events: none; }
 .card:hover::after, .card.sel::after { opacity: .7; }
 .card:is([data-edge=n], [data-edge=s]), .card:is([data-edge=n], [data-edge=s]) * { cursor: ns-resize !important; }
 .card:is([data-edge=e], [data-edge=w]), .card:is([data-edge=e], [data-edge=w]) * { cursor: ew-resize !important; }
@@ -168,11 +176,15 @@ body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-are
 @media (pointer: coarse) {
   #view .card, #view .card * { touch-action: none; }
   #bar button, #side button, #add button, #menu button, #exp button, #ring button, #linkHint button, #linkTool button, #hist li button { min-height: 42px; }
-  #side .item .more { opacity: 1; min-width: 42px; } #exp label { padding: 8px 0; } #linkTool input { font-size: 16px; }
-  .card > header { padding-top: 9px; } .card .x { padding: 6px 9px; } .card .size { padding: 6px 7px; } .card.sel .rows .x { opacity: 1; } .rows .x { padding: 0 9px; }
+  #side .item :is(.fold, .more) { width: 42px; height: 42px; opacity: 1; } #side .item :is(.fold, .more) .icon { width: 24px; height: 24px; } #side .item .go { padding-left: 7px; }
+  #bar :is(#menuBtn, #prev, #next) { min-width: 42px; font-size: 25px; } #exp label { padding: 8px 0; } #linkTool input { font-size: 16px; }
+  .card > header { min-height: 46px; } .card > header .x { height: 42px; } .card .ico { width: 42px; height: 42px; } .card .ico .icon { width: 25px; height: 25px; } .card .size { min-width: 38px; font-size: 16px; }
+  .card:not(.sel) > header .x { display: none; } .card.sel .rows .x { opacity: 1; } .rows .x { width: 38px; height: 38px; margin: -8px 0; }
+  .card::after { width: 15px; height: 15px; }
   .rows input[type=checkbox] { width: 20px; height: 20px; margin-top: calc(var(--f) * .75 - 10px); } .clock button { min-height: 40px; }
   .links .hit { stroke-width: 30; }
 }
+@media (pointer: coarse) and (max-width: 600px) { #bar :is(#menuBtn, #prev, #next) { min-width: 36px; } #title { flex-basis: calc(100% - 186px); } }
 </style>
 <script>
 "use strict";
@@ -278,6 +290,39 @@ const snap = b => JSON.stringify({ title: b.title, cards: b.cards, links: b.link
 const board = () => state.boards[cur];
 const ses = (id = cur) => session[id] ??= { undo: [], redo: [], last: snap(state.boards[id]) };
 
+const ICONS = { close: "M6 6 18 18M18 6 6 18", connect: "M8.5 15.5 20 4M12 4h8v8M8.5 18a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0", more: "M5 12h.01M12 12h.01M19 12h.01", fold: "M9 6l6 6-6 6" };
+const icon = name => svg("svg", { class: "icon", viewBox: "0 0 24 24", "aria-hidden": "true", ...(name === "more" ? { style: "stroke-width:3.5" } : {}) }, svg("path", { d: ICONS[name] }));
+
+/* ---------- The tree of boards ---------- */
+// A board names its parent. Days are not part of the tree. A closed or deleted parent is skipped, so nothing gets lost.
+const inTree = b => b && !b.date && !b.deleted && !b.closed;
+function above(b) {
+  const seen = new Set([b.id]); let p = state.boards[b.parent];
+  for (; p && !seen.has(p.id); p = state.boards[p.parent]) { if (inTree(p)) return p; seen.add(p.id); }
+  return null;
+}
+function within(b, id) { let p = state.boards[b.parent]; for (let n = 0; p && n < 500; n++, p = state.boards[p.parent]) if (p.id === id) return true; return false; }
+function unfoldTo(b) { for (let p = above(b); p; p = above(p)) delete p.folded; }
+const canMove = (id, to) => to !== id && !(to && within(state.boards[to], id)) && (above(state.boards[id])?.id || null) !== to;
+function moveBoard(id, to) {
+  if (!canMove(id, to)) return; flush(); const b = state.boards[id];
+  if (to) { b.parent = to; delete state.boards[to].folded; } else delete b.parent;
+  unfoldTo(b); save(); drawFrame(); say(`Moved "${boardName(b)}" ${to ? `under "${boardName(state.boards[to])}"` : "to the top level"}`); itemButton(id)?.focus();
+}
+// Closing or deleting a board takes its sub-boards along, and bringing it back brings them back too.
+function putAway(id, key) {
+  const t = Date.now(), subs = Object.values(state.boards).filter(x => !x.date && !x.deleted && !x[key] && within(x, id));
+  state.boards[id][key] = t; for (const x of subs) { x[key] = t; x[key + "By"] = id; } return subs.length;
+}
+function bringBack(id, key) {
+  for (const x of Object.values(state.boards)) if (x.id === id || x[key + "By"] === id) { delete x[key]; delete x[key + "By"]; }
+}
+const withSubs = n => n ? ` and ${n} sub-board${n > 1 ? "s" : ""}` : "";
+function addBoard(parent) {
+  flush(); const n = newBoard(uid(), "", [], parent ? { parent } : {}); if (parent) { delete state.boards[parent].folded; unfoldTo(n); }
+  save(); go(n.id); $("#title").focus();
+}
+
 function newBoard(id, title, cards, extra = {}) {
   const b = { id, title, cards, history: [], ...extra };
   b.history.push({ t: Date.now(), label: "Created", s: snap(b) });
@@ -293,7 +338,7 @@ function ensureDay(date) {
   return id;
 }
 function seed() {
-  state = { boards: {}, files: {} };
+  state = { boards: {}, files: {}, tree: 1 };
   const today = state.boards[ensureDay(iso(new Date()))];
   const [log, tasks] = today.cards;
   log.items = [
@@ -356,7 +401,8 @@ const redo = () => step("redo", "undo", "Redid a change");
 function openSide(on) { document.body.classList.toggle("side-open", on); $("#menuBtn").setAttribute("aria-expanded", on); }
 function go(id) {
   openSide(false);
-  flush(); if (state.boards[id].closed) { delete state.boards[id].closed; save(); }
+  flush(); if (state.boards[id].closed) { bringBack(id, "closed"); save(); }
+  if (id !== cur) unfoldTo(state.boards[id]);
   cur = id; sel = null; preview = null; endLink(); selectLink(null); ses(); render(); applyView();
 }
 function shiftDay(n) {
@@ -373,18 +419,18 @@ let told; function say(text) {
   if (saveFailed) return; $("#status").textContent = text;
   $("#status").classList.add("told"); clearTimeout(told); told = setTimeout(() => $("#status").classList.remove("told"), 3500);   // small screens only show it briefly
 }
-const itemButton = id => $(`#side [data-board="${id}"] button`);
+const itemButton = id => $(`#side [data-board="${id}"] .go`);
 function deleteBoard(id = cur) {
   const b = state.boards[id]; if (b.date || (id === cur && preview !== null)) return;
-  flush(); b.deleted = Date.now(); trashOpen = true;
-  id === cur ? go(ensureDay(iso(new Date()))) : render();
-  save(); say(`Deleted "${boardName(b)}"`); $("#side .trash summary")?.focus();
+  flush(); const n = putAway(id, "deleted"); trashOpen = true;
+  board().deleted ? go(ensureDay(iso(new Date()))) : render();
+  save(); say(`Deleted "${boardName(b)}"${withSubs(n)}`); $("#side .trash summary")?.focus();
 }
 // A closed board leaves the list but keeps everything. Opening it puts it back.
 function closeBoard(id) {
-  const b = state.boards[id]; flush(); b.closed = Date.now(); closedOpen = true;
-  id === cur ? go(ensureDay(iso(new Date()))) : drawFrame();
-  save(); say(`Closed "${boardName(b)}"`); $("#side .closed summary")?.focus();
+  const b = state.boards[id]; flush(); const n = putAway(id, "closed"); closedOpen = true;
+  board().closed ? go(ensureDay(iso(new Date()))) : drawFrame();
+  save(); say(`Closed "${boardName(b)}"${withSubs(n)}`); $("#side .closed summary")?.focus();
 }
 function startRename(id) {
   flush(); if (preview !== null) { preview = null; render(); }
@@ -404,19 +450,51 @@ function startRename(id) {
   i.onblur = () => setTimeout(() => end(true), 200);
   renaming = id; $(`#side [data-board="${id}"]`).replaceChildren(i); i.focus(); i.select();
 }
+function showMenu(label, x, y, items, heading) {
+  const m = $("#menu"); if (m.matches(":popover-open")) m.hidePopover();
+  m.setAttribute("aria-label", label);
+  m.replaceChildren(...(heading ? [el("p", { textContent: heading })] : []), ...items.map(([text, fn, deep = 0]) => {
+    const e = el("button", { role: "menuitem", textContent: text, title: text, disabled: !fn, onclick: () => { m.hidePopover(); fn(); } }); e.style.paddingLeft = 9 + Math.min(deep, 8) * 14 + "px"; return e;
+  }));
+  m.showPopover(); m.style.left = Math.max(8, Math.min(x, innerWidth - m.offsetWidth - 8)) + "px"; m.style.top = Math.max(8, Math.min(y, innerHeight - m.offsetHeight - 8)) + "px"; m.scrollTop = 0; m.querySelector("button:enabled")?.focus();
+}
 function openMenu(id, x, y) {
-  const m = $("#menu"), item = (text, fn) => el("button", { role: "menuitem", textContent: text, onclick: () => { m.hidePopover(); fn(id); } });
-  m.setAttribute("aria-label", "Options for " + boardName(state.boards[id]));
-  m.replaceChildren(item("Rename", startRename), item("Close", closeBoard), item("Delete", deleteBoard));
-  m.showPopover(); m.style.left = x + "px"; m.style.top = Math.min(y, innerHeight - m.offsetHeight - 8) + "px"; m.firstChild.focus();
+  const name = boardName(state.boards[id]);
+  showMenu("Options for " + name, x, y, [["New sub-board", () => addBoard(id)], ["Move to…", () => moveMenu(id, x, y)], ["Rename", () => startRename(id)], ["Close", () => closeBoard(id)], ["Delete", () => deleteBoard(id)]]);
+}
+function moveMenu(id, x, y) {
+  const list = canMove(id, null) ? [["Top level", () => moveBoard(id, null)]] : [], all = Object.values(state.boards).filter(inTree);
+  const walk = (up, deep) => { for (const b of all) if (b.id !== id && !within(b, id) && (above(b)?.id || null) === up) { list.push(canMove(id, b.id) ? [boardName(b), () => moveBoard(id, b.id), deep] : [boardName(b) + " (now here)", null, deep]); walk(b.id, deep + 1); } };
+  walk(null, 0);
+  showMenu("Move the board", x, y, list, list.length ? `Move "${boardName(state.boards[id])}" under` : "There is no other board to move it to");
+}
+// With the mouse, boards can also be dragged onto each other. Fingers scroll the list, and use the menu to move a board.
+function dragBoard(id, ev) {
+  if (ev.button || ev.pointerType === "touch") return;
+  let on = false, over = null, to; const head = $("#side .top");
+  const mark = e => { if (e !== over) { over?.classList.remove("drop"); e?.classList.add("drop"); over = e; } };
+  const move = m => {
+    if (!on) { if (Math.hypot(m.clientX - ev.clientX, m.clientY - ev.clientY) < 6) return; on = true; flush(); document.body.classList.add("moving"); $(`#side [data-board="${id}"]`).classList.add("lifted"); head.textContent = "Boards (drop here for top level)"; }
+    const t = document.elementFromPoint(m.clientX, m.clientY), row = t?.closest("#side [data-board]"), top = t?.closest("#side .top, #side .add");
+    to = row ? row.dataset.board : top ? null : undefined; if (to !== undefined && !canMove(id, to)) to = undefined;
+    mark(to === undefined ? null : row || head);
+  };
+  const end = e => {
+    if (e.type === "keydown") { if (e.key !== "Escape") return; e.preventDefault(); e.stopPropagation(); }
+    for (const t of ["pointermove", "pointerup", "pointercancel", "keydown"]) removeEventListener(t, t === "pointermove" ? move : end, true);
+    if (!on) return; mark(null); document.body.classList.remove("moving");
+    const stop = c => { c.preventDefault(); c.stopPropagation(); }; addEventListener("click", stop, true); setTimeout(() => removeEventListener("click", stop, true));
+    drawFrame(); if (e.type === "pointerup" && to !== undefined) moveBoard(id, to);
+  };
+  addEventListener("pointermove", move, true); for (const t of ["pointerup", "pointercancel", "keydown"]) addEventListener(t, end, true);
 }
 $("#menu").onkeydown = ev => {
-  const d = { ArrowDown: 1, ArrowUp: -1 }[ev.key], a = [...$("#menu").children];
+  const d = { ArrowDown: 1, ArrowUp: -1 }[ev.key], a = [...$("#menu").querySelectorAll("button:enabled")]; if (!a.length) return;
   if (d) { ev.preventDefault(); a[(a.indexOf(document.activeElement) + d + a.length) % a.length].focus(); }
   ev.stopPropagation();
 };
 function restoreBoard(id) {
-  flush(); const b = state.boards[id]; delete b.deleted;
+  flush(); const b = state.boards[id]; bringBack(id, "deleted");
   go(id); save(); say(`Restored "${boardName(b)}"`); $("#title").focus();
 }
 
@@ -431,27 +509,36 @@ function drawFrame() {
     if (armed.dataset.sure) { flush(); seed(); for (const k in session) delete session[k]; save(); go(dayId(iso(new Date()))); }
     else { armed.dataset.sure = 1; armed.textContent = "This erases everything. Click again."; }
   };
-  const gone = all.filter(x => x.deleted).sort((a, c) => c.deleted - a.deleted);
+  const own = key => x => x[key] && !state.boards[x[key + "By"]]?.[key];      // sub-boards that went along with their parent are not listed themselves
+  const named = (x, key) => { const n = all.filter(k => k[key + "By"] === x.id).length; return boardName(x) + (n ? ` (+${n})` : ""); };
+  const gone = all.filter(own("deleted")).sort((a, c) => c.deleted - a.deleted);
+  const under = new Map(); for (const x of all) if (inTree(x)) { const p = above(x)?.id || null; under.has(p) ? under.get(p).push(x) : under.set(p, [x]); }
   const row = x => {
-    const more = el("button", { className: "more", textContent: "⋯", title: "Rename, close or delete", ariaLabel: `Options for ${boardName(x)}`, "aria-haspopup": "menu",
-      onclick: () => { const r = more.getBoundingClientRect(); openMenu(x.id, r.left, r.bottom + 2); } });
-    return el("div", { className: "item", "data-board": x.id, oncontextmenu: ev => { ev.preventDefault(); openMenu(x.id, ev.clientX, ev.clientY); } }, link(x.id, boardName(x)), more);
+    const subs = under.get(x.id) || [], fold = on => { on ? x.folded = true : delete x.folded; save(); drawFrame(); };
+    const more = el("button", { className: "more", title: "New sub-board, move, rename, close or delete", ariaLabel: `Options for ${boardName(x)}`, "aria-haspopup": "menu",
+      onclick: () => { const r = more.getBoundingClientRect(); openMenu(x.id, r.left, r.bottom + 2); } }, icon("more"));
+    const twist = el("button", { className: "fold", disabled: !subs.length, title: x.folded ? "Show sub-boards" : "Hide sub-boards", ariaLabel: `Sub-boards of ${boardName(x)}`, "aria-expanded": !x.folded,
+      onclick: () => { fold(!x.folded); $(`#side [data-board="${x.id}"] .fold`)?.focus(); } }, icon("fold"));
+    const open = link(x.id, boardName(x)); open.classList.add("go"); open.title = boardName(x); open.onpointerdown = ev => dragBoard(x.id, ev);
+    open.onkeydown = ev => { if (subs.length && ((ev.key === "ArrowLeft" && !x.folded) || (ev.key === "ArrowRight" && x.folded))) { ev.preventDefault(); ev.stopPropagation(); fold(!x.folded); itemButton(x.id)?.focus(); } };
+    const line = el("div", { className: "item", "data-board": x.id, oncontextmenu: ev => { ev.preventDefault(); openMenu(x.id, ev.clientX, ev.clientY); } }, twist, open, more);
+    return subs.length && !x.folded ? [line, el("div", { className: "kids", role: "group", ariaLabel: `Under ${boardName(x)}` }, ...subs.flatMap(row))] : [line];
   };
-  const shut = all.filter(x => x.closed && !x.deleted).sort((a, c) => c.closed - a.closed);
+  const shut = all.filter(x => own("closed")(x) && !x.deleted).sort((a, c) => c.closed - a.closed);
   const closed = el("details", { className: "closed", open: closedOpen }, el("summary", { textContent: `Closed (${shut.length})` }),
-    ...shut.map(x => el("div", { className: "gone" }, el("span", { textContent: boardName(x), title: "Closed " + when(x.closed) }),
+    ...shut.map(x => el("div", { className: "gone" }, el("span", { textContent: named(x, "closed"), title: "Closed " + when(x.closed) }),
       el("button", { textContent: "Open", ariaLabel: `Open ${boardName(x)}`, onclick: () => go(x.id) }))));
   closed.ontoggle = () => closedOpen = closed.open;
   const trash = el("details", { className: "trash", open: trashOpen }, el("summary", { textContent: `Recently deleted (${gone.length})` }),
-    ...gone.map(x => el("div", { className: "gone" }, el("span", { textContent: boardName(x), title: "Deleted " + when(x.deleted) }),
+    ...gone.map(x => el("div", { className: "gone" }, el("span", { textContent: named(x, "deleted"), title: "Deleted " + when(x.deleted) }),
       el("button", { textContent: "Restore", ariaLabel: `Restore ${boardName(x)}`, onclick: () => restoreBoard(x.id) }))));
   trash.ontoggle = () => trashOpen = trash.open;
   if (!renaming) $("#side").replaceChildren(
     el("button", { textContent: "Today", onclick: () => go(ensureDay(iso(new Date()))), ...(cur === today ? { "aria-current": "page" } : {}) }),
     ...(days.length ? [el("h2", { textContent: "Other days" }), ...days.map(d => link(d.id, dateName(d.date, { weekday: "short", day: "numeric", month: "short", year: "numeric" })))] : []),
-    el("h2", { textContent: "Boards" }),
-    ...all.filter(x => !x.date && !x.deleted && !x.closed).map(row),
-    el("button", { textContent: "+ New board", onclick: () => { flush(); const n = newBoard(uid(), "", []); save(); go(n.id); $("#title").focus(); } }),
+    el("h2", { className: "top", textContent: "Boards" }),
+    ...(under.get(null) || []).flatMap(row),
+    el("button", { className: "add", textContent: "+ New board", onclick: () => addBoard(null) }),
     ...(shut.length ? [closed] : []), ...(gone.length ? [trash] : []),
     el("div", { className: "foot" }, el("div", { className: "theme", role: "group", ariaLabel: "Theme" }, el("span", { textContent: "Theme" }),
       ...["auto", "light", "dark"].map(t => el("button", { textContent: t[0].toUpperCase() + t.slice(1), ariaPressed: String(t === theme), title: t === "auto" ? "Same as the system" : "", onclick: () => setTheme(t) }))), "Prototype. Saved only in this browser, and not encrypted.", armed));
@@ -500,7 +587,7 @@ function cardEl(c) {
   e.style.cssText = `left:${c.x}px;top:${c.y}px;width:${c.w}px;min-height:${c.h || 0}px;--f:${c.f || 14}px`;
   let name = c.type === "idea" ? "" : el("span", { className: "name", textContent: NAMES[c.type] }), extra = [];
   const body = el("div", { className: "body" });
-  const x = (label, fn) => el("button", { className: "x", textContent: "×", title: label, ariaLabel: label, onclick: fn });
+  const x = (label, fn) => el("button", { className: "x ico", title: label, ariaLabel: label, onclick: fn }, icon("close"));
 
   if (c.type === "note" || c.type === "diary") {
     const t = area(c.text, { placeholder: c.type === "note" ? "Write a note" : "How was your day?", ariaLabel: NAMES[c.type] }, v => { c.text = v; edit(); });
@@ -554,7 +641,7 @@ function cardEl(c) {
   }
   if (hasText(c)) for (const [d, text, title] of [[-1, "A−", "Smaller text (Ctrl+Shift+,)"], [1, "A+", "Larger text (Ctrl+Shift+.)"]])
     extra.push(el("button", { className: "x size", textContent: text, title, ariaLabel: title, disabled: !nextSize(c, d), onclick: () => setSize(c, d) }));
-  extra.push(el("button", { className: "x plug", textContent: "↗", title: "Connect: drag to another card, or click and then click the other card", ariaLabel: "Connect to another card", onclick: ev => { if (!ev.detail) startLink(c.id); } }));
+  extra.push(el("button", { className: "x ico plug", title: "Connect: drag to another card, or click and then click the other card", ariaLabel: "Connect to another card", onclick: ev => { if (!ev.detail) startLink(c.id); } }, icon("connect")));
   e.append(el("header", {}, name, ...extra, x("Delete " + NAMES[c.type].toLowerCase(), () => removeCard(c.id))), body);
   return e;
 }
@@ -859,7 +946,7 @@ function spot() {
 function add(type, data = {}, at = spot()) {
   if (preview !== null) return;
   const c = { id: uid(), type, w: 260, ...at, ...({ note: { text: "" }, tasks: { title: "", items: [] }, link: { url: "" }, timer: { title: "", total: 1500000, left: 1500000, end: null }, stopwatch: { title: "", acc: 0, start: null }, idea: { text: "", parent: null, f: 20, w: 154 } }[type] || {}), ...data };
-  change("Added " + NAMES[type].toLowerCase(), () => { if (type === "board") { c.target = newBoard(uid(), data.title || "New board", []).id; } board().cards.push(c); sel = c.id; });
+  change("Added " + NAMES[type].toLowerCase(), () => { if (type === "board") { c.target = newBoard(uid(), data.title || "New board", [], board().date ? {} : { parent: cur }).id; delete board().folded; } board().cards.push(c); sel = c.id; });
   if (type === "idea") say(matchMedia("(pointer: coarse)").matches ? "Use + Branch to add ideas" : "Tab adds a branch, Enter adds one next to it");
   $(`[data-id="${c.id}"]`).querySelector("textarea, .quick, .open, input.big, [data-b=main]")?.focus({ preventScroll: true });
 }
@@ -949,7 +1036,7 @@ function setTheme(t) {
 function edgeAt(ce, ev) {
   if (ev.target.closest("button") || ce.matches(".idea")) return "";
   const r = ce.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
-  const b = Math.min(ev.pointerType === "touch" ? 14 : 7, r.width / 5, r.height / 5), k = Math.min(18, r.width / 4, r.height / 4);
+  const b = Math.min(ev.pointerType === "touch" ? 14 : 7, r.width / 5, r.height / 5), k = Math.min(ev.pointerType === "touch" ? 32 : 18, r.width / 4, r.height / 4);
   let n = y < b, s = r.height - y < b, w = x < b, e = r.width - x < b;
   if (n || s) { w = x < k; e = r.width - x < k; } else if (w || e) { n = y < k; s = r.height - y < k; }
   return (n ? "n" : s ? "s" : "") + (w ? "w" : e ? "e" : "");
@@ -998,7 +1085,7 @@ for (const type of ["pointerup", "pointercancel"]) addEventListener(type, ev => 
 }, true);
 // The first tap on a card only selects it: its buttons are not visible before that.
 let unseen = false;
-V.addEventListener("pointerdown", ev => { const c = ev.target.closest(".card"); unseen = ev.pointerType === "touch" && !!c && !c.matches(".sel") && !!ev.target.closest(".x"); }, true);
+V.addEventListener("pointerdown", ev => { const c = ev.target.closest(".card"); unseen = ev.pointerType === "touch" && !!c && !c.matches(".sel"); }, true);
 V.addEventListener("click", ev => { if (unseen && ev.detail && ev.target.closest(".x")) { ev.preventDefault(); ev.stopImmediatePropagation(); } unseen = false; }, true);
 // Top and bottom, on the screen, of the line with the text cursor.
 function caretLine(f) {
@@ -1296,6 +1383,13 @@ addEventListener("storage", ev => { if (ev.key === KEY && ev.newValue) { state =
 try { const m = localStorage.getItem(KEY + "-map"); if (m === "0" || (!m && innerWidth <= 600)) { showMap(false); if (!m) localStorage.removeItem(KEY + "-map"); } } catch {}
 try { state = JSON.parse(localStorage.getItem(KEY)); } catch { state = null; }
 if (!state?.boards) { seed(); save(); }
+// Boards from before the tree: one that another board links to moves under that board.
+if (!state.tree) {
+  for (const b of Object.values(state.boards)) if (!b.date) for (const c of b.cards) {
+    const t = c.type === "board" && state.boards[c.target]; if (t && !t.date && !t.parent && t !== b && !within(b, t.id)) t.parent = b.id;
+  }
+  state.tree = 1;
+}
 go(ensureDay(iso(new Date())));
 </script>
 </body>
