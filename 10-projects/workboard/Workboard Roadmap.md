@@ -104,6 +104,8 @@ Goals to measure on every release, not results. They are for Windows and Linux; 
 
 - [ ] Freeze the file format, and migrate older workspaces automatically
 - [ ] Installers for Windows and Linux, and an Android package
+- [ ] Sign the Windows app and the Android app with their own keys
+- [ ] No known problems in third-party packages (`app/check-packages.ps1`), and a fresh look at [[Security]]
 - [ ] Accessibility check: screen readers, keyboard focus and contrast
 - [ ] User guide, plus `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` and `SECURITY.md`
 

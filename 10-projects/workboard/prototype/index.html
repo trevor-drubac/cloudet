@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <!-- Blocks every network request: the prototype is fully local. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; connect-src ipc: http://ipc.localhost">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; connect-src ipc: http://ipc.localhost; base-uri 'none'; form-action 'none'">
 <title>Workboard prototype</title>
 <style>
 :root {
@@ -650,7 +650,7 @@ function cardEl(c) {
   } else if (c.type === "link") {
     const shown = el("div"), show = () => {
       const url = safeUrl(c.url);
-      shown.replaceChildren(url ? el("a", { href: url, target: "_blank", rel: "noopener noreferrer", textContent: "Open " + new URL(url).hostname }) : "");
+      shown.replaceChildren(url ? el("a", { href: url, target: "_blank", rel: "noopener noreferrer", textContent: "Open " + new URL(url).hostname, onclick: openOutside }) : "");
     };
     const inp = el("input", { className: "quick", value: c.url, placeholder: "Paste a web address", ariaLabel: "Web address", oninput: () => { c.url = inp.value; show(); edit(); } });
     show(); body.append(shown, inp);
@@ -682,6 +682,12 @@ function setSize(c, d) {
   flush(); c.f = f; e.style.setProperty("--f", f + "px"); if (isClock(c)) fitText(e, c); growAll(e.querySelectorAll("textarea")); if (c.type === "idea") { fitIdea(c, e); tidy(c); }
   e.querySelectorAll(".size").forEach((b, i) => b.disabled = !nextSize(c, i ? 1 : -1));
   record("Changed the text size", "text" + c.id); drawMap();
+}
+// In the apps, links open in the browser instead of inside Workboard (lib.rs, MainActivity.kt).
+function openOutside(ev) {
+  const tauri = window.__TAURI_INTERNALS__;
+  if (window.AndroidFiles) { ev.preventDefault(); AndroidFiles.open(this.href); }
+  else if (tauri) { ev.preventDefault(); tauri.invoke("open_link", { link: this.href }).catch(() => say("The link could not be opened")); }
 }
 function safeUrl(s) {
   s = s.trim(); if (!s) return null;

@@ -7,6 +7,7 @@ import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
 import android.provider.CalendarContract
 import android.provider.CalendarContract.Calendars
@@ -141,7 +142,21 @@ class MainActivity : TauriActivity() {
 
   // Exports: the person picks the place in Android's own "save as" screen,
   // so the app needs no permission to use the phone's storage.
+  // The functions below only work for Workboard's own page. lib.rs also keeps every other page out of the app.
+  private fun forWorkboard(action: () -> Unit) = runOnUiThread {
+    val page = Uri.parse(web?.url ?: "")
+    if (page.scheme == "http" && page.authority == "tauri.localhost") action()
+  }
+
   inner class Files {
+    // Links open in the browser, and only web pages do.
+    @JavascriptInterface
+    fun open(link: String) = forWorkboard {
+      val uri = Uri.parse(link)
+      if (uri.scheme == "http" || uri.scheme == "https")
+        runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE)) }
+    }
+
     // Colours the area behind the status bar like the page.
     @JavascriptInterface
     fun theme(dark: Boolean) = runOnUiThread {
@@ -155,7 +170,7 @@ class MainActivity : TauriActivity() {
     @JavascriptInterface
     fun calendar(data: String) {
       val o = runCatching { JSONObject(data) }.getOrNull() ?: return
-      runOnUiThread {
+      forWorkboard {
         if (calendarAccess.all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }) saveEvent(o)
         else { waiting = o; askCalendar.launch(calendarAccess) }
       }
@@ -165,7 +180,7 @@ class MainActivity : TauriActivity() {
     fun save(name: String, type: String, data: String) {
       val bytes = runCatching { Base64.decode(data, Base64.DEFAULT) }.getOrNull() ?: return run { tell("failed") }
       val ask = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(type).putExtra(Intent.EXTRA_TITLE, name)
-      runOnUiThread {
+      forWorkboard {
         runCatching {
           launchActivityForResult(ask) { result ->
             val uri = result?.data?.data

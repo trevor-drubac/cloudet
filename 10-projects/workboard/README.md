@@ -112,6 +112,8 @@ Only needed to build Workboard, not to use it. See the [Tauri prerequisites guid
 
 See [Development Environment](Development%20Environment.md) for exact versions, setup and build commands.
 
+See [Security](Security.md) for what protects your boards, and what does not yet.
+
 ### Project layout
 
 ```

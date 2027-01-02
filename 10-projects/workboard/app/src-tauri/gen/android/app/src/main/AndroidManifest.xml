@@ -16,6 +16,9 @@
         android:label="@string/app_name"
         android:theme="@style/Theme.workboard"
         android:usesCleartextTraffic="${usesCleartextTraffic}">
+        <!-- Stops the web view from sending usage data to Google. -->
+        <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true" />
+
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|density|fontScale"
             android:launchMode="singleTask"

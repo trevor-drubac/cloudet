@@ -23,6 +23,7 @@ Top-level folders are numbered so they sort in a fixed order:
   - [Prototype](10-projects/workboard/prototype/index.html): clickable board to try in a browser (download and open the file)
   - [Development environment](10-projects/workboard/Development%20Environment.md): installed tools, configuration, build commands and measurements
   - [Test app](10-projects/workboard/app/): bare Tauri app used to measure memory and start time
+  - [Security](10-projects/workboard/Security.md): what protects your boards, what does not yet, and how to check it
 
 ### Reference
 
