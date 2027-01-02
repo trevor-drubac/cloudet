@@ -49,7 +49,7 @@ Builds are signed with the debug key of the computer they are made on. An APK fr
 Tested in an Android 7 emulator with the [free official demo](https://downloads.scummvm.org/frs/demos/neverhood/): import, intro movie, playing by touch, save, load, leaving and returning, quitting, updating the app.
 
 - [x] Built and tested with the demo
-- [ ] Try it with the full game
+- [x] Tried with the full game (USA CD image in a ZIP) in an Android 14 emulator running the phone (arm64) APK: import, intro, first two rooms, save, autosave, load
 - [ ] Try it on a real phone
 
 ## Licence

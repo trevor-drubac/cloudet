@@ -27,7 +27,7 @@ Upstream turns the game's machine code into C when it is *built*, which needs th
 ## Install and play
 
 1. Copy your disc image (`.iso` or `.bin`), a `.zip` of the CD, or a folder with the CD's `DATA` and `SETUP` folders to the phone.
-2. Install the APK (allow installs from unknown sources) and open **Neverhood player**.
+2. Install [the APK](https://github.com/trevor-drubac/cloudet/raw/claude/amazing-goodall-hmzgxy/10-projects/neverhood-android/download/neverhood-original.apk) (no game files inside; allow installs from unknown sources) and open **Neverhood player**.
 3. Choose the image or folder. It is copied into the app once, about 650 MB.
 
 - Tap to click. **Esc** (or Back) skips a movie and opens the options menu.
@@ -62,7 +62,7 @@ The second form builds the recompiled game code in, which uses less battery. Tha
 
 - [x] Interpreter, Windows layer, app and build
 - [x] Whole app tested in an Android 7 emulator with a stand-in program (import, picture, touch, keyboard, resume, quit)
-- [ ] Try it with the real game
+- [x] Tried with the real game (USA CD image in a ZIP) in an Android 14 emulator: import, intro, first two rooms, save, update, load, 24 frames per second
 - [ ] Try it on a real phone
 
 Known limits: the floating-point unit works in 53-bit precision (what Windows sets) and applies rounding modes only when converting to integers.
