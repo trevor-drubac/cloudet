@@ -41,6 +41,8 @@ edit('cpu.h',
      ('static inline void WRF80(u32 a, long double v) { memcpy(MEM + a, &v, 10); }',
       'void rt_wrf80(u32 a, double v);\n#define WRF80(a, v) rt_wrf80(a, v)', 1))
 edit('main.c',
+     # the game sends debug messages on every frame: keep the log from filling the phone
+     ('if (rt_logf) { vfprintf', 'if (rt_logf && ftell(rt_logf) < 1 << 20) { vfprintf', 1),
      ('#include "rt.h"', '#include "rt.h"\n#include "interp.h"', 1),
      ('if (!f) f = lookup_in(smk_functab, smk_nfuncs, addr);\n    return f;',
       'if (!f) f = lookup_in(smk_functab, smk_nfuncs, addr);\n    return f ? f : interp_lookup(addr);', 1))
