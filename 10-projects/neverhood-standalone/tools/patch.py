@@ -121,4 +121,26 @@ void AnimResource::draw(uint frameIndex,'''),
 		return;
 	}
 	if (_replEnabled'''))
+# The save dialog returns a slot number, upstream used it as an index into the list of saves:
+# the first save took the autosave's slot, and after deleting a save a new one could replace another.
+sub('engines/neverhood/menumodule.h', ('	void setSavegameInfo(', '	void setSavegameSlot(const Common::String &description, int slot);\n	void setSavegameInfo('))
+sub('engines/neverhood/menumodule.cpp',
+    ('void MenuModule::setSavegameInfo(', '''void MenuModule::setSavegameSlot(const Common::String &description, int slot) {
+	_savegameDescription = description;
+	_savegameSlot = slot;
+}
+
+void MenuModule::setSavegameInfo('''),
+    ('''				((MenuModule*)_parentModule)->setSavegameInfo(saveDesc,
+					slot, slot >= saveCount);
+''', '''				((MenuModule*)_parentModule)->setSavegameSlot(saveDesc, slot);
+'''),
+    ('		int saveCount = savegameList->size();\n', ''),
+    ('''	if (doSave && doQuery && _savegameSlot >= 0) {
+''', '''	bool overwrite = false;
+	for (uint i = 0; i < _savegameList->size(); i++)
+		overwrite |= (*_savegameList)[i].slotNum == _savegameSlot;
+	if (doSave && doQuery && overwrite) {
+'''),
+    ('_savegameList->back().slotNum + 1 : 0;', '_savegameList->back().slotNum + 1 : 1;	// 0 is the autosave'))
 print('patched', root)
