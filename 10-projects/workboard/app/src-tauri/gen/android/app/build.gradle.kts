@@ -72,6 +72,8 @@ rust {
 }
 
 dependencies {
+    // Tauri asks for Jackson 2.15.3, which has known security problems. Remove this when Tauri uses a fixed version.
+    implementation(platform("com.fasterxml.jackson:jackson-bom:2.18.13"))
     implementation("androidx.webkit:webkit:1.14.0")
     implementation("androidx.appcompat:appcompat:1.7.1")
     implementation("androidx.activity:activity-ktx:1.10.1")

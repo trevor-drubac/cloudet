@@ -25,7 +25,6 @@ What protects your boards in the test apps, what does not yet, and how to check 
 
 - **Boards and diary are not encrypted.** Anyone who can use your computer account can read them. Until diary encryption exists (Milestone 2), lock your screen and encrypt the disk (BitLocker on Windows).
 - **The apps are test builds.** The Windows app is not signed, and the Android app is signed with a test key. Both need proper signing before a public release.
-- **Jackson 2.15.3**, a library that Tauri brings into the Android app, has known problems. They need hostile data sent to the library. Only Workboard's own page can reach it, so the risk is low, but it should be updated.
 - **Nobody independent has tested the apps.**
 - **In a browser,** the prototype is less strict: the script fingerprint and the link rules only work in the apps.
 
@@ -33,5 +32,6 @@ What protects your boards in the test apps, what does not yet, and how to check 
 
 - Windows, in the real app: added scripts, `eval`, outside requests, new windows, leaving Workboard, and opening programs or local files were all refused. Saving, exporting and links still work.
 - `cargo test` covers which links and pages are allowed.
+- All 380 Rust and 80 Android packages: no known problems. Jackson, which Tauri brings in, was raised from 2.15.3 to 2.18.13 for this.
 - Android: the same rules are built in, but have not been tried on a phone.
 - Linux has not been tested.
