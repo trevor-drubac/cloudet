@@ -17,7 +17,8 @@ It is the Neverhood engine of [ScummVM](https://www.scummvm.org/) 2026.4.0, comp
 2. Install [the APK](https://github.com/trevor-drubac/cloudet/raw/claude/amazing-goodall-hmzgxy/10-projects/neverhood-standalone/download/neverhood.apk) (no game files inside; allow installs from unknown sources) and open **The Neverhood**.
 3. Choose the folder. It is copied into the app once, about 640 MB; the copy on the phone can then be deleted.
 
-- Tap to click. **Back** is Esc: skips a movie, opens the game's own menu.
+- Tap to click. One tap during the logos or the intro movie goes straight to the first room.
+- **Back** is Esc: opens the game's own menu.
 - The three lines at the top right open the menu with save, load and options. Autosave runs every five minutes.
 - The mouse icon below it switches between tapping directly and using the screen as a touchpad.
 - Needs a 64-bit phone with Android 7 or newer. Uninstalling deletes the game files and saves.
@@ -58,7 +59,7 @@ Tested in an Android 7 emulator with the [free official demo](https://downloads.
 
 - [x] Built and tested with the demo
 - [x] Tried with the full game (USA CD image in a ZIP) in an Android 14 emulator running the phone (arm64) APK: import, intro, first two rooms, save, autosave, load
-- [ ] Try it on a real phone
+- [x] Runs on a real phone (reported by the owner)
 
 ## Licence
 

@@ -143,4 +143,29 @@ void MenuModule::setSavegameInfo('''),
 	if (doSave && doQuery && overwrite) {
 '''),
     ('_savegameList->back().slotNum + 1 : 0;', '_savegameList->back().slotNum + 1 : 1;	// 0 is the autosave'))
+# One tap skips the logos and the intro movie. Upstream needs the space bar, once for each of them.
+sub('engines/neverhood/gamemodule.h', ('	bool _canRequestMainMenu;', '	bool _canRequestMainMenu;\n	bool _skipIntro = false;'))
+sub('engines/neverhood/gamemodule.cpp',
+    ('''void GameModule::handleMouseDown(int16 x, int16 y) {
+''', '''void GameModule::handleMouseDown(int16 x, int16 y) {
+	if (_moduleNum == 1500 && _childObject && !_prevChildObject) {
+		_skipIntro = true;
+		return;
+	}
+'''),
+    ('''void GameModule::updateModule() {
+''', '''void GameModule::updateModule() {
+	if (_skipIntro) {
+		_skipIntro = false;
+		if (_moduleNum == 1500) {
+			_vm->_screen->setSmackerDecoder(nullptr);
+			_vm->_screen->clear();
+			_canRequestMainMenu = true;
+			createModule(1000, 0);
+			return;
+		}
+	}
+'''))
+# ... and Back a logo
+sub('engines/neverhood/modules/module1500.cpp', ('	case NM_KEYPRESS_SPACE:\n		_skip = true;', '	case NM_KEYPRESS_SPACE:\n	case NM_KEYPRESS_ESC:\n		_skip = true;'))
 print('patched', root)
