@@ -47,6 +47,18 @@ final class GameFiles {
         return missing(game).isEmpty();
     }
 
+    /** keeps just this file in game/: with the game inside the APK, earlier imported copies are not needed */
+    void unpackOnly(String name, long size, InputStream in) throws IOException {
+        if (!game.isDirectory() && !game.mkdirs()) throw new IOException("cannot write to the phone's storage");
+        File f = new File(game, name), tmp = new File(game, name + ".part");
+        File[] l = game.listFiles();
+        if (l != null) for (File o : l) if (!o.equals(f)) o.delete();
+        if (f.length() == size) return;
+        try (OutputStream out = new FileOutputStream(tmp)) { for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n); }
+        f.delete();
+        if (tmp.length() != size || !tmp.renameTo(f)) throw new IOException("cannot copy " + name);
+    }
+
     void begin() throws IOException {
         delete(part);
         if (!part.mkdirs()) throw new IOException("cannot write to the phone's storage");

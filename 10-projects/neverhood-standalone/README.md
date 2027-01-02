@@ -28,6 +28,14 @@ With USB debugging the files can also be copied straight in, after opening the a
 adb push a.blb c.blb hd.blb i.blb m.blb s.blb t.blb /sdcard/Android/data/io.github.cloudet.neverhoodgame/files/game/
 ```
 
+### One APK with the game inside
+
+[`tools/pack.sh`](tools/pack.sh) puts your own `.blb` files into the APK, for your own phone. No import, and the game is stored only once. **The result contains the game: never share or upload it.**
+
+```bash
+BUILD_TOOLS=$ANDROID_HOME/build-tools/36.0.0 tools/pack.sh download/neverhood.apk /path/to/blb/folder neverhood-full.apk
+```
+
 ## Build
 
 On Linux with JDK 17+, Gradle 9.7+ and `ANDROID_HOME` holding platform 37.0, build-tools 36, NDK 23.2.8568313 and CMake:

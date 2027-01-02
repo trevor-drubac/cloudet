@@ -3,6 +3,7 @@ package io.github.cloudet.neverhoodgame;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.AssetFileDescriptor;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
@@ -39,6 +40,7 @@ public class StartActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        if (bundled()) return;
         if (new GameFiles(home(this), null).ready()) { play(); return; }
         int pad = (int) (24 * getResources().getDisplayMetrics().density);
         LinearLayout l = new LinearLayout(this);
@@ -65,6 +67,18 @@ public class StartActivity extends Activity {
         b.setOnClickListener(c);
         l.addView(b);
         return b;
+    }
+
+    /** An APK made by tools/pack.sh carries the game. The engine reads it from there, but
+     *  recognises the game by a real file, so HD.BLB (4 MB) is copied out. */
+    private boolean bundled() {
+        try (AssetFileDescriptor last = getAssets().openFd("t.blb"); AssetFileDescriptor hd = getAssets().openFd("hd.blb"); InputStream in = hd.createInputStream()) {
+            new GameFiles(home(this), null).unpackOnly("hd.blb", hd.getLength(), in);
+        } catch (IOException e) {
+            return false;       /* no game inside: the normal app */
+        }
+        play();
+        return true;
     }
 
     private void play() {
