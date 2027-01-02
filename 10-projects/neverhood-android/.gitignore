@@ -11,3 +11,4 @@ __pycache__/
 *.iso
 *.bin
 *.cue
+!download/neverhood-original.apk
